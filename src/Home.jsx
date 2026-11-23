@@ -1,261 +1,158 @@
 import { Link } from "react-router-dom";
-import useCurrentUser from "./hooks/useCurrentUser";
+import { FiArrowDown, FiArrowUpRight, FiFolder, FiHardDrive, FiUpload } from "react-icons/fi";
 import BrandMark from "./components/BrandMark";
-import {
-  FaArrowRight,
-  FaBolt,
-  FaCheck,
-  FaCloudArrowUp,
-  FaFolder,
-  FaLock,
-  FaShieldHalved,
-  FaShareNodes,
-} from "react-icons/fa6";
-import { FaFileArchive, FaFileImage, FaFilePdf, FaUpload } from "react-icons/fa";
-import { BsThreeDotsVertical } from "react-icons/bs";
+import useCurrentUser from "./hooks/useCurrentUser";
 
 const features = [
   {
-    icon: <FaCloudArrowUp />,
-    title: "Upload your important files",
-    copy: "Add documents, images, archives, videos, and code files to your personal storage.",
+    glyph: <FiUpload />,
+    name: "Bring your files",
+    copy: "Upload documents, images, and project archives to your personal drive.",
   },
   {
-    icon: <FaFolder />,
-    title: "Keep folders organised",
-    copy: "Create folders and give every file a clear name, so your workspace stays easy to browse.",
+    glyph: <FiFolder />,
+    name: "Give them a home",
+    copy: "Create folders, rename files, and arrange your workspace to suit each project.",
   },
   {
-    icon: <FaShieldHalved />,
-    title: "Manage files your way",
-    copy: "View file details, download when needed, rename items, or remove files you no longer need.",
+    glyph: <FiHardDrive />,
+    name: "Make room for more",
+    copy: "See how much space you’ve used and choose a larger plan as your collection grows.",
   },
 ];
 
+const contentWidth = "mx-auto max-w-[1440px]";
+const primaryAction =
+  "flex items-center gap-4 rounded-[5px] bg-[#f7ecd2] px-[1.15rem] py-[.95rem] text-[#253b30] hover:bg-white";
+
 export default function Home() {
   const { user, isLoading } = useCurrentUser();
-  return (
-    <main className="min-h-screen overflow-hidden bg-slate-50 text-slate-900">
-      <div className="relative isolate overflow-hidden">
-        <div className="absolute inset-x-0 top-0 -z-10 h-160 bg-[radial-gradient(circle_at_80%_8%,rgba(191,219,254,.9),transparent_30%),radial-gradient(circle_at_10%_28%,rgba(224,231,255,.95),transparent_32%)]" />
-        <div className="absolute right-[8%] top-28 -z-10 h-72 w-72 rounded-full bg-blue-200/35 blur-3xl" />
-        <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8 lg:px-0">
-          <Link
-            to="/"
-            className="flex items-center gap-2.5 font-bold tracking-tight"
-            aria-label="StorageApp home"
-          >
-            <BrandMark />
-            <span>
-              Storage<span className="text-blue-600">App</span>
-            </span>
-          </Link>
-          <nav className="flex items-center gap-3 text-sm font-medium" aria-label="Main navigation">
-            <Link
-              to="/plans"
-              className="hidden text-slate-600 transition hover:text-slate-950 sm:block"
-            >
-              Plans
-            </Link>
-            {isLoading ? (
-              <div
-                className="flex items-center gap-2 rounded-xl bg-white/80 px-4 py-2 text-xs font-semibold text-slate-500 shadow-sm ring-1 ring-slate-200"
-                role="status"
-                aria-live="polite"
-              >
-                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600" />
-                Loading…
-              </div>
-            ) : user ? (
-              <Link
-                to="/drive"
-                className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-700"
-              >
-                <FaLock className="text-[11px]" /> Dashboard
-              </Link>
-            ) : (
-              <>
-                <Link
-                  to="/login"
-                  className="rounded-lg px-3 py-2 text-slate-700 transition hover:bg-white/70 hover:text-slate-950"
-                >
-                  Log in
-                </Link>
-                <Link
-                  to="/register"
-                  className="rounded-xl bg-slate-900 px-4 py-2 text-white shadow-sm transition hover:bg-slate-700"
-                >
-                  Get started
-                </Link>
-              </>
-            )}
-          </nav>
-        </header>
+  const destination = user ? "/drive" : "/register";
 
-        <section className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-24 pt-16 sm:px-8 sm:pt-24 lg:grid-cols-[1fr_.95fr] lg:px-0 lg:pb-32">
-          <div className="max-w-xl">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/75 px-3 py-1.5 text-xs font-semibold text-blue-700 shadow-sm">
-              <FaBolt aria-hidden="true" />
-              {isLoading
-                ? "Checking your workspace"
-                : user
-                  ? `Signed in as ${user.name}`
-                  : "Your personal file workspace"}
-            </div>
-            <h1 className="text-4xl font-bold tracking-[-0.045em] text-slate-950 sm:text-5xl lg:text-6xl lg:leading-[1.05]">
-              Your files, organised and ready when you are.
+  return (
+    <div className="min-h-screen bg-[#f7f4eb] px-[clamp(1rem,4.6vw,5.5rem)] font-[system-ui,sans-serif] text-[#20392e]">
+      <header
+        className={`${contentWidth} flex items-center justify-between py-[clamp(18px,2.2vw,32px)]`}
+      >
+        <Link
+          to="/"
+          aria-label="StorageApp home"
+          className="font-[Georgia,serif] text-[clamp(1.25rem,2vw,1.6rem)] leading-[normal] font-semibold tracking-[-.065em] flex items-center gap-2.5 [@media(max-width:460px)]:text-[1.35rem]"
+        >
+          <BrandMark />
+          StorageApp
+        </Link>
+        <nav
+          className="flex items-center gap-[clamp(15px,2.5vw,38px)] text-[.88rem] font-[550] [&_a:hover]:underline [&_a:hover]:underline-offset-4"
+          aria-label="Main navigation"
+        >
+          <a className="[@media(max-width:460px)]:hidden" href="#workspace">
+            Features
+          </a>
+          <Link to="/plans">Plans</Link>
+          {isLoading ? (
+            <span role="status">Loading…</span>
+          ) : (
+            <Link
+              className="flex items-center gap-[.65em] rounded-[5px] border border-[#a5ada0] px-[1.1em] py-[.7em]"
+              to={user ? "/drive" : "/login"}
+            >
+              {user ? "My drive" : "Log in"} <FiArrowUpRight />
+            </Link>
+          )}
+        </nav>
+      </header>
+      <main className={contentWidth}>
+        <section
+          className="grid grid-cols-[1.05fr_1fr] overflow-hidden rounded-[10px] bg-[#18362d] [@media(max-width:760px)]:grid-cols-1"
+          aria-labelledby="cover-title"
+        >
+          <div className="relative isolate flex flex-col items-start justify-center bg-[radial-gradient(ellipse_at_0%_10%,#335544,transparent_72%)] p-[clamp(42px,5.2vw,86px)] text-[#fff8e9] after:absolute after:inset-x-0 after:bottom-0 after:h-3.5 after:bg-[repeating-linear-gradient(115deg,transparent_0_5px,#b0be983d_5px_6px)] [@media(max-width:760px)]:px-[clamp(1.5rem,6vw,3rem)] [@media(max-width:760px)]:pt-[2.8rem] [@media(max-width:760px)]:pb-[3.1rem]">
+            <h1
+              className="font-[Georgia,serif] text-[clamp(3.8rem,6.8vw,7.65rem)] leading-[.98] font-normal tracking-[-.068em]"
+              id="cover-title"
+            >
+              A place for
+              <br />
+              <em className="text-[#e6d6a7]">your files.</em>
             </h1>
-            <p className="mt-6 max-w-lg text-base leading-7 text-slate-600 sm:text-lg">
-              Upload documents, create folders, and keep every important file in one easy-to-manage
-              workspace. Upgrade your storage whenever you need more space.
+            <p className="mt-[1.65rem] max-w-[35ch] text-[clamp(.98rem,1.15vw,1.15rem)] leading-[1.65] text-[#d6dfd4]">
+              Collect your documents, images, and projects in a personal drive that’s easy to keep
+              in order.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-[2.2rem] flex flex-wrap items-center gap-6 text-[.89rem] font-semibold [@media(max-width:460px)]:gap-4">
               {isLoading ? (
-                <span className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-200 px-5 py-3.5 text-sm font-semibold text-slate-500">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-slate-600" />{" "}
-                  Loading your account
+                <span className={primaryAction} role="status">
+                  Loading your drive…
                 </span>
-              ) : user ? (
-                <Link
-                  to="/drive"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/25 transition hover:bg-blue-700"
-                >
-                  Open my storage <FaArrowRight aria-hidden="true" />
-                </Link>
               ) : (
-                <Link
-                  to="/register"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/25 transition hover:bg-blue-700"
-                >
-                  Create your account <FaArrowRight aria-hidden="true" />
+                <Link className={primaryAction} to={destination}>
+                  {user ? "Open my drive" : "Create an account"} <FiArrowUpRight />
                 </Link>
               )}
-            </div>
-            <div className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600">
-              <span className="flex items-center gap-2">
-                <FaCheck className="text-blue-600" /> Email and Google sign-in
-              </span>
-              <span className="flex items-center gap-2">
-                <FaCheck className="text-blue-600" /> Flexible storage plans
-              </span>
+              <Link className="border-b border-[#9ba898] py-0.75" to="/plans">
+                View plans
+              </Link>
             </div>
           </div>
-
-          <div className="relative mx-auto w-full max-w-lg lg:max-w-none">
-            <div className="absolute -inset-6 -z-10 rounded-[2.5rem] bg-blue-400/20 blur-3xl" />
-            <div className="overflow-hidden rounded-3xl border border-white bg-white shadow-2xl shadow-blue-950/15">
-              <div className="flex items-center gap-2 border-b border-slate-100 px-5 py-4">
-                <span className="h-2.5 w-2.5 rounded-full bg-rose-400" />
-                <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-                <div className="ml-3 rounded-md bg-slate-100 px-3 py-1 text-[10px] font-medium text-slate-500">
-                  My Storage
-                </div>
-              </div>
-              <div className="bg-linear-to-b from-white to-slate-50 p-5 sm:p-6">
-                <div className="mb-6 flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-semibold">My storage</p>
-                    <p className="mt-1 text-xs text-slate-500">Files you upload and manage</p>
-                  </div>
-                  <button className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white">
-                    <FaUpload /> Upload
-                  </button>
-                </div>
-                <div className="mb-5 rounded-xl bg-slate-50 p-4">
-                  <div className="mb-2 flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-700">Storage used</span>
-                    <span className="text-slate-500">300 MB of 1 GB</span>
-                  </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-slate-200">
-                    <div className="h-full w-[30%] rounded-full bg-blue-600" />
-                  </div>
-                </div>
-                <div className="space-y-2.5">
-                  {[
-                    ["Project files", <FaFolder />, "bg-amber-100 text-amber-600"],
-                    ["project-plan.pdf", <FaFilePdf />, "bg-blue-100 text-blue-600"],
-                    ["product-image.png", <FaFileImage />, "bg-blue-100 text-blue-600"],
-                    ["backup.zip", <FaFileArchive />, "bg-blue-100 text-blue-600"],
-                  ].map(([name, icon, color]) => (
-                    <div
-                      key={name}
-                      className="flex items-center gap-3 rounded-xl border border-slate-100 px-3 py-3"
-                    >
-                      <span className={`grid h-9 w-9 place-items-center rounded-lg ${color}`}>
-                        {icon}
-                      </span>
-                      <div className="flex-1">
-                        <p className="text-sm font-semibold text-slate-800">{name}</p>
-                      </div>
-                      <BsThreeDotsVertical className="text-slate-400" />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-            <div className="absolute -bottom-5 -left-4 flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-lg sm:-left-8">
-              <span className="grid h-9 w-9 place-items-center rounded-full bg-emerald-100 text-emerald-600">
-                <FaLock className="text-sm" />
-              </span>
-              <div>
-                <p className="text-xs font-bold text-slate-800">Account access required</p>
-                <p className="text-[11px] text-slate-500">Sign in to manage storage</p>
-              </div>
-            </div>
+          <div className="relative aspect-[1.15] min-h-full [@media(max-width:760px)]:aspect-[1.65]">
+            <img
+              className="absolute inset-0 size-full object-cover [@media(max-width:760px)]:object-[center_53%]"
+              src="/archive-folio.webp"
+              width="1100"
+              height="1100"
+              fetchPriority="high"
+              alt="Forest-green accordion folder holding a collection of tabbed paper files"
+            />
           </div>
         </section>
-      </div>
-
-      <section className="border-y border-slate-200 bg-white py-20">
-        <div className="mx-auto max-w-6xl px-5 sm:px-8 lg:px-0">
-          <div className="max-w-xl">
-            <p className="text-sm font-bold uppercase tracking-[.18em] text-blue-600">
-              Built around your files
-            </p>
-            <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-              The essentials for keeping storage under control.
+        <section
+          className="scroll-mt-5 py-[clamp(42px,5.5vw,84px)]"
+          id="workspace"
+          aria-labelledby="workspace-title"
+        >
+          <div className="flex items-center justify-between border-b border-[#aab1a2] pb-[1.2rem]">
+            <h2
+              className="font-[Georgia,serif] text-[clamp(2rem,3.1vw,3.35rem)] leading-[1.1] font-normal tracking-[-.055em]"
+              id="workspace-title"
+            >
+              Inside the workspace
             </h2>
+            <FiArrowDown className="text-[1.25rem]" aria-hidden="true" />
           </div>
-          <div className="mt-12 grid gap-6 md:grid-cols-3">
-            {features.map(({ icon, title, copy }) => (
-              <article key={title} className="rounded-2xl border border-slate-200 bg-slate-50 p-6">
-                <span className="grid h-11 w-11 place-items-center rounded-xl bg-blue-100 text-blue-600">
-                  {icon}
+          <div className="mt-[1.8rem] grid grid-cols-[repeat(3,1fr)] [@media(max-width:760px)]:mt-0 [@media(max-width:760px)]:grid-cols-1">
+            {features.map(({ glyph, name, copy }) => (
+              <article
+                key={name}
+                className="flex gap-[1.05rem] border-[#c9cabc] px-[clamp(15px,2.4vw,42px)] first:pl-0 not-first:border-l [@media(max-width:760px)]:border-[#d8d9cc] [@media(max-width:760px)]:px-0 [@media(max-width:760px)]:py-[1.3rem] [@media(max-width:760px)]:not-first:border-t [@media(max-width:760px)]:not-first:border-l-0"
+              >
+                <span className="mt-[.3em] flex-none text-[22px] text-[#7e683b]" aria-hidden="true">
+                  {glyph}
                 </span>
-                <h3 className="mt-5 text-lg font-bold">{title}</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-600">{copy}</p>
+                <div>
+                  <h3 className="font-[Georgia,serif] text-[clamp(1.35rem,1.7vw,1.8rem)] leading-[normal] font-normal tracking-[-.045em]">
+                    {name}
+                  </h3>
+                  <p className="mt-[.6rem] max-w-[38ch] text-[.91rem] leading-[1.65] text-[#515f54]">
+                    {copy}
+                  </p>
+                </div>
               </article>
             ))}
           </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-5 py-20 sm:px-8 lg:px-0">
-        <div className="flex flex-col items-start justify-between gap-8 rounded-3xl bg-slate-900 px-7 py-10 text-white sm:px-10 sm:py-12 md:flex-row md:items-center">
-          <div>
-            <p className="flex items-center gap-2 text-sm font-semibold text-blue-300">
-              <FaShareNodes /> Start with the storage you need
-            </p>
-            <h2 className="mt-3 text-3xl font-bold tracking-tight">
-              Ready to organise your files?
-            </h2>
-            <p className="mt-2 text-sm text-slate-300">
-              Create an account, upload your first file, and upgrade storage whenever you need it.
-            </p>
-          </div>
-          <Link
-            to={user ? "/drive" : "/register"}
-            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-white px-5 py-3.5 text-sm font-semibold text-slate-900 transition hover:bg-blue-50"
-          >
-            {user ? "Open my storage" : "Create account"} <FaArrowRight />
-          </Link>
-        </div>
-      </section>
-
-      <footer className="border-t border-slate-200 px-5 py-7 text-center text-sm text-slate-500">
-        © {new Date().getFullYear()} StorageApp. Your files, simply stored.
+        </section>
+      </main>
+      <footer
+        className={`${contentWidth} flex items-center justify-between border-t border-[#cccec1] py-5 text-[.8rem] text-[#556055]`}
+      >
+        <span>© {new Date().getFullYear()} StorageApp</span>
+        <Link
+          className="flex items-center gap-[.4rem] hover:underline hover:underline-offset-4"
+          to="/plans"
+        >
+          Storage plans <FiArrowUpRight />
+        </Link>
       </footer>
-    </main>
+    </div>
   );
 }

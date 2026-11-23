@@ -1,94 +1,94 @@
-// DirectoryItem.js
 import {
-  FaFolder,
-  FaFilePdf,
-  FaFileImage,
-  FaFileVideo,
-  FaFileArchive,
-  FaFileCode,
-  FaFileAlt,
-} from "react-icons/fa";
-import { BsThreeDotsVertical } from "react-icons/bs";
+  FiArchive,
+  FiCode,
+  FiFile,
+  FiFileText,
+  FiFilm,
+  FiFolder,
+  FiImage,
+  FiMoreHorizontal,
+} from "react-icons/fi";
 import ContextMenu from "./ContextMenu";
 import { useDirectoryContext } from "../context/DirectoryContext";
 import { formatSize } from "../../utils/formatSize";
 
+const fileIcons = {
+  pdf: FiFileText,
+  image: FiImage,
+  video: FiFilm,
+  archive: FiArchive,
+  code: FiCode,
+};
+
+const folderRow =
+  "flex items-center justify-between rounded-[5px] border border-[#dad1b8] bg-[#eee9d9] py-[15px] pr-2.5 pl-4 hover:bg-[#e9e1cb]";
+const fileRow =
+  "grid grid-cols-[minmax(0,1fr)_145px_85px_36px] items-center gap-3.5 px-3 [@media(max-width:700px)]:grid-cols-[minmax(0,1fr)_60px_32px] [@media(max-width:700px)]:gap-1.5 [@media(max-width:700px)]:px-1 border-b border-[#d6d6ca] py-[9px] hover:bg-[#efefe5] focus-within:bg-[#efefe5]";
+const iconColors = {
+  folder: "bg-transparent text-[26px] text-[#876a2b]",
+  pdf: "bg-[#f1e5dd] text-[18px] text-[#995848]",
+  image: "bg-[#e4ebec] text-[18px] text-[#426b7b]",
+};
+const genericIcon = "bg-[#e6ebe2] text-[18px] text-[#446754]";
+
 function DirectoryItem({ item, uploadProgress }) {
   const { handleRowClick, activeContextMenu, handleContextMenu, getFileIcon, isUploading } =
     useDirectoryContext();
-
-  function renderFileIcon(iconString) {
-    switch (iconString) {
-      case "pdf":
-        return <FaFilePdf />;
-      case "image":
-        return <FaFileImage />;
-      case "video":
-        return <FaFileVideo />;
-      case "archive":
-        return <FaFileArchive />;
-      case "code":
-        return <FaFileCode />;
-      case "alt":
-      default:
-        return <FaFileAlt />;
-    }
-  }
-
-  const isUploadingItem = item.id.startsWith("temp-");
-  const isContextMenuOpen = activeContextMenu === item.id;
+  const isOpen = activeContextMenu === item.id;
+  const type = item.isDirectory ? "folder" : getFileIcon(item.name);
+  const Icon = item.isDirectory ? FiFolder : fileIcons[type] || FiFile;
+  const date = new Date(item.createdAt);
+  const uploading = Boolean(item.isUploading);
+  const openItem = () => {
+    if (!activeContextMenu && !isUploading)
+      handleRowClick(item.isDirectory ? "directory" : "file", item.id);
+  };
 
   return (
     <div
-      className={`relative flex min-w-0 flex-col justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md cursor-pointer ${isContextMenuOpen ? "z-10" : ""}`}
-      onClick={() =>
-        !(activeContextMenu || isUploading) &&
-        handleRowClick(item.isDirectory ? "directory" : "file", item.id)
-      }
+      className={`relative min-w-0 ${item.isDirectory ? folderRow : fileRow} ${isOpen ? "z-5" : ""}`}
       onContextMenu={(e) => handleContextMenu(e, item.id)}
     >
-      <div
-        className="flex min-w-0 items-center justify-between gap-2"
-        title={`Size: ${formatSize(item.size)}\nCreate At: ${new Date(item.createdAt).toLocaleString()}`}
+      <button
+        type="button"
+        className="flex min-w-0 cursor-pointer items-center gap-3 text-left after:absolute after:inset-0"
+        title={item.name}
+        onClick={openItem}
       >
-        <div className="flex min-w-0 items-center gap-3">
-          {item.isDirectory ? (
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-600">
-              <FaFolder className="text-lg" />
-            </span>
-          ) : (
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-100 text-blue-600">
-              {renderFileIcon(getFileIcon(item.name))}
-            </span>
-          )}
-          <span className="truncate text-sm font-semibold text-slate-800">{item.name}</span>
-        </div>
-        <div
-          className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
-          onClick={(e) => handleContextMenu(e, item.id)}
+        <span
+          className={`grid h-9.5 flex-[0_0_34px] place-items-center rounded-sm ${iconColors[type] || genericIcon}`}
         >
-          <BsThreeDotsVertical />
-        </div>
-        {isContextMenuOpen && (
-          <ContextMenu item={item} isUploadingItem={isUploadingItem} />
-        )}
-      </div>
-      {isUploadingItem && (
-        <div className="relative mt-3">
-          <span
-            className={`text-[10px] font-semibold ${uploadProgress > 50 ? "text-white" : "text-slate-600"} text-right block absolute left-1/2 top-1/2 -translate-1/2`}
-          >
-            {Math.floor(uploadProgress)}%
+          <Icon aria-hidden="true" />
+        </span>
+        <span className="block min-w-0 truncate text-[14px] font-semibold">{item.name}</span>
+      </button>
+      {!item.isDirectory && (
+        <>
+          <span className="text-[12px] text-[#566259] tabular-nums [@media(max-width:700px)]:hidden">
+            {Number.isNaN(date.valueOf())
+              ? "—"
+              : date.toLocaleDateString(undefined, {
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric",
+                })}
           </span>
-          <div className="h-4 w-full overflow-hidden rounded-full bg-slate-100">
-            <div
-              className="h-4 rounded-full"
-              style={{
-                width: `${uploadProgress}%`,
-                backgroundColor: uploadProgress === 100 ? "#039203" : "#007bff",
-              }}
-            ></div>
-          </div>
+          <span className="text-[12px] text-[#566259] tabular-nums">{formatSize(item.size)}</span>
+        </>
+      )}
+      <button
+        className="relative flex size-9 cursor-pointer items-center justify-center rounded-full hover:bg-[#d9dece]"
+        onClick={(e) => handleContextMenu(e, item.id)}
+        aria-label={`Actions for ${item.name}`}
+        aria-expanded={isOpen}
+      >
+        <FiMoreHorizontal />
+      </button>
+      {isOpen && <ContextMenu item={item} isUploadingItem={uploading} />}
+      {uploading && (
+        <div className="col-span-full text-[12px]" role="status">
+          <progress className="accent-[#173d32]" value={uploadProgress} max="100" /> Uploading{" "}
+          {Math.floor(uploadProgress)}%
         </div>
       )}
     </div>

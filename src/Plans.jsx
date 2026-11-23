@@ -1,10 +1,10 @@
 /* global Razorpay */
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { createSubscription, getSubscription } from "./api/subscription";
 import { useEffect } from "react";
 import LoadingIndicator from "./components/LoadingIndicator";
-import BrandMark from "./components/BrandMark";
+import { AccountPage } from "./AccountLayout";
+import { HiOutlineArrowUpRight, HiOutlineCheck } from "react-icons/hi2";
 
 const PLAN_CATALOG = {
   monthly: [
@@ -79,95 +79,63 @@ const PLAN_CATALOG = {
   ],
 };
 
-function classNames(...cls) {
-  return cls.filter(Boolean).join(" ");
-}
-
-function Price({ value }) {
-  return (
-    <div className="flex items-baseline gap-1">
-      <span className="text-lg font-semibold text-slate-700">₹</span>
-      <span className="text-4xl font-bold tracking-tight text-slate-900">{value}</span>
-    </div>
-  );
-}
-
 function PlanCard({ plan, onSelect, isSubscribed, isSelecting }) {
   return (
-    <div
-      className={classNames(
-        "relative flex flex-col overflow-hidden rounded-3xl border bg-white p-6 shadow-lg shadow-slate-200/60 transition duration-300",
-        "hover:-translate-y-1 hover:shadow-xl",
+    <article
+      className={`flex flex-col ${
         plan.popular
-          ? "border-blue-500 bg-linear-to-b from-blue-50 to-white ring-4 ring-blue-100"
-          : "border-slate-200",
-      )}
+          ? "[--cover:#183d32] [--line:#798c7e] text-[#f6f0db]"
+          : "[--cover:#e8e0cd] [--line:#b8ac92] nth-[3]:[--cover:#dfd4bf]"
+      }`}
     >
-      {plan.popular && (
-        <div className="absolute right-5 top-5 select-none rounded-full bg-blue-600 px-3 py-1 text-xs font-bold text-white shadow-lg shadow-blue-600/25">
-          Most Popular
+      <div className="flex items-end justify-between gap-2">
+        <div className="self-start rounded-[5px_0_0] bg-(--cover) pt-[.8rem] pr-10 pb-[.3rem] pl-6 [clip-path:polygon(0_0,calc(100%-1rem)_0,100%_100%,0_100%)]">
+          <h2 className="font-[system-ui,sans-serif] text-[.8rem] leading-normal font-semibold tracking-[.11em] uppercase">
+            {plan.name}
+          </h2>
         </div>
-      )}
-
-      <div className="mb-5 flex items-start justify-between">
+        {plan.popular && (
+          <span className="pb-[.3rem] text-[.72rem] font-semibold text-[#725a2b]">
+            Most popular
+          </span>
+        )}
+      </div>
+      <div className="flex h-full flex-col rounded-[0_5px_5px] bg-(--cover) px-[clamp(1.25rem,2.1vw,2.2rem)] pt-6 pb-[clamp(1.25rem,2.1vw,2.2rem)] shadow-[0_3px_0_-1px_#f7f4eb,0_5px_0_-1px_var(--line)] [@media(max-width:760px)]:p-6">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[.14em] text-blue-600">Storage plan</p>
-          <h3 className="mt-1 text-xl font-bold text-slate-900">{plan.name}</h3>
-          <p className="text-sm text-slate-500">{plan.tagline}</p>
+          <div className="font-[Georgia,'Times_New_Roman',serif] text-[clamp(3.5rem,6.7vw,6.4rem)] leading-none font-normal tracking-[-.07em] [@media(max-width:760px)]:text-[4rem]">
+            {plan.storage}
+          </div>
+          <p className="mt-2 text-[.9rem]">{plan.tagline}</p>
         </div>
-        <span className="rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700">
-          {plan.storage}
-        </span>
-      </div>
-
-      <div className="mb-5 flex items-end gap-2 border-y border-slate-100 py-5">
-        <Price value={plan.price} />
-        <span className="mb-1.5 text-sm text-slate-500">{plan.period}</span>
-      </div>
-
-      <p className="mb-3 text-xs font-bold uppercase tracking-[.12em] text-slate-400">
-        What&apos;s included
-      </p>
-      <ul className="mb-6 space-y-3 text-sm text-slate-600">
-        {plan.features.map((f, i) => (
-          <li key={i} className="flex items-start gap-2">
-            <svg
-              className="mt-0.5 h-4 w-4 flex-none text-emerald-500"
-              viewBox="0 0 24 24"
-              fill="none"
-              strokeWidth="2"
-              stroke="currentColor"
-            >
-              <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <span>{f}</span>
-          </li>
-        ))}
-      </ul>
-
-      {isSubscribed ? (
+        <div className="mt-[1.6rem] border-t border-(--line) pt-4 text-[1.45rem] font-semibold">
+          ₹{plan.price.toLocaleString("en-IN")}{" "}
+          <small className="text-[.8rem] font-normal">{plan.period}</small>
+        </div>
+        <ul className="mt-[1.3rem] mb-[1.8rem] grid gap-2">
+          {plan.features.map((feature) => (
+            <li key={feature} className="flex items-center gap-2 text-[.88rem]">
+              <HiOutlineCheck className="shrink-0" aria-hidden="true" /> {feature}
+            </li>
+          ))}
+        </ul>
         <button
-          disabled
-          className="mt-auto inline-flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-700 ring-1 ring-emerald-200"
-        >
-          ✓ Already Subscribed
-        </button>
-      ) : (
-        <button
-          onClick={() => onSelect?.(plan)}
-          disabled={isSelecting}
-          className={classNames(
-            "mt-auto cursor-pointer inline-flex w-full items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold transition",
+          onClick={() => onSelect(plan)}
+          disabled={isSelecting || isSubscribed}
+          className={`mt-auto flex cursor-pointer items-center justify-between rounded-[3px] border px-4 py-[.7rem] font-[system-ui,sans-serif] text-[.88rem] leading-normal font-semibold disabled:cursor-default disabled:opacity-70 ${
             plan.popular
-              ? "bg-blue-600 text-white hover:bg-blue-700"
-              : "bg-slate-900 text-white hover:bg-slate-800",
-            isSelecting && "cursor-wait opacity-70",
-          )}
+              ? "border-[#e5ce98] bg-[#e5ce98] text-[#183d32] enabled:hover:bg-[#f4e3bd]"
+              : "border-current enabled:hover:bg-[#183d32] enabled:hover:text-[#f7f4eb]"
+          }`}
         >
-          {isSelecting ? "Opening checkout…" : plan.cta}
+          {isSubscribed ? "Already subscribed" : isSelecting ? "Opening checkout…" : plan.cta}
+          {isSubscribed ? (
+            <HiOutlineCheck aria-hidden="true" />
+          ) : (
+            <HiOutlineArrowUpRight aria-hidden="true" />
+          )}
         </button>
-      )}
-    </div>
+      </div>
+    </article>
   );
 }
 
@@ -229,76 +197,39 @@ export default function Plans() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top,#dbeafe,transparent_36%),#f8fafc] px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-6xl">
-        <header className="mb-10 flex items-center justify-between rounded-2xl border border-white/70 bg-white/80 px-5 py-4 shadow-lg shadow-blue-950/5 backdrop-blur">
-          <div className="flex items-center gap-3">
-            <BrandMark className="h-10 w-10" />
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[.16em] text-blue-600">
-                Storage that grows with you
-              </p>
-              <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
-                Choose your plan
-              </h1>
-            </div>
+    <AccountPage>
+      <main className="mx-auto max-w-295 pt-[clamp(3rem,6vw,6.5rem)]">
+        <header className="mb-[clamp(2.5rem,5vw,5rem)] flex items-end justify-between gap-6 [@media(max-width:760px)]:mb-8 [@media(max-width:760px)]:flex-col [@media(max-width:760px)]:items-start">
+          <div>
+            <h1 className="mb-3 font-[Georgia,'Times_New_Roman',serif] text-[clamp(2.7rem,5vw,4.8rem)] leading-[.99] font-normal tracking-[-.065em]">
+              Storage plans<span className="text-[#a27940]">.</span>
+            </h1>
+            <p className="text-[#536458]">Choose the space you need for your files.</p>
           </div>
-          <Link
-            to="/"
-            className="rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100"
+          <div
+            className="inline-flex rounded-[99px] border border-[#cbc8b7] p-1"
+            role="group"
+            aria-label="Billing period"
           >
-            Home
-          </Link>
-        </header>
-
-        {/* Tabs */}
-        <div className="mx-auto mb-5 max-w-xl text-center">
-          <span className="inline-flex rounded-full bg-blue-100 px-3 py-1 text-xs font-bold uppercase tracking-[.14em] text-blue-700">
-            Flexible storage
-          </span>
-          <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-            Space that grows with your ideas.
-          </h2>
-          <p className="mt-3 text-sm leading-6 text-slate-500">
-            Choose a simple plan today. Switch whenever your storage needs change.
-          </p>
-        </div>
-        <div className="mb-8 flex justify-center">
-          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-lg shadow-slate-200/60">
-            <button
-              onClick={() => setMode("monthly")}
-              className={classNames(
-                "rounded-lg px-4 py-2 text-sm font-semibold transition cursor-pointer",
-                mode === "monthly"
-                  ? "bg-blue-600 text-white shadow-sm"
-                  : "text-slate-500 hover:text-slate-900",
-              )}
-            >
-              Monthly
-            </button>
-            <button
-              onClick={() => setMode("yearly")}
-              className={classNames(
-                "rounded-lg px-4 py-2 text-sm font-semibold transition cursor-pointer",
-                mode === "yearly"
-                  ? "bg-blue-600 text-white shadow-sm"
-                  : "text-slate-500 hover:text-slate-900",
-              )}
-            >
-              Yearly{" "}
-              <span className="ml-1 hidden text-xs text-blue-600 sm:inline">(2 months off)</span>
-            </button>
+            {["monthly", "yearly"].map((period) => (
+              <button
+                className="cursor-pointer rounded-[inherit] px-[1.2rem] py-2 text-[.85rem] aria-pressed:bg-[#183d32] aria-pressed:text-white"
+                key={period}
+                aria-pressed={mode === period}
+                onClick={() => setMode(period)}
+              >
+                {period === "monthly" ? "Monthly" : "Yearly"}
+              </button>
+            ))}
           </div>
-        </div>
-
-        {/* Cards grid */}
+        </header>
         {isLoadingPlans ? (
           <LoadingIndicator label="Checking your subscription…" />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-3 gap-[clamp(.75rem,2vw,2rem)] [@media(max-width:760px)]:grid-cols-1 [@media(max-width:760px)]:gap-8">
             {plans.map((plan) => (
               <PlanCard
-                key={`${mode}-${plan.id}`}
+                key={plan.id}
                 plan={plan}
                 onSelect={handleSelect}
                 isSubscribed={subscribedPlanIds.includes(plan.id)}
@@ -307,13 +238,10 @@ export default function Plans() {
             ))}
           </div>
         )}
-
-        {/* Small helper text */}
-        <p className="mt-8 text-center text-xs text-slate-500">
-          Prices are indicative for demo. Integrate with Razorpay Subscriptions to start billing.
-          You can prefill the plan IDs inside a static config.
+        <p className="my-[1.7rem] text-[.78rem] text-[#5e665b]">
+          Prices shown are indicative demo rates in Indian rupees.
         </p>
-      </div>
-    </div>
+      </main>
+    </AccountPage>
   );
 }

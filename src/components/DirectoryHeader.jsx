@@ -1,13 +1,28 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { fetchUser, logoutUser, logoutAllSessions } from "../api/userApi";
-import { FaFolderPlus, FaUpload, FaUser, FaSignOutAlt, FaSignInAlt } from "react-icons/fa";
+import { FaUser } from "react-icons/fa";
+import {
+  FiArrowUpRight,
+  FiChevronDown,
+  FiChevronRight,
+  FiFolderPlus,
+  FiTrash2,
+  FiUpload,
+  FiLogOut,
+} from "react-icons/fi";
 import { formatSize } from "../../utils/formatSize";
 import UserAvatar from "./UserAvatar";
 import BrandMark from "./BrandMark";
 
+const accountMenuLink =
+  "flex w-full cursor-pointer items-center justify-between rounded-[5px] px-2.5 py-2 text-[14px] hover:bg-[#eeefe6]";
+const actionButton =
+  "flex cursor-pointer items-center gap-2 rounded-md px-4 py-2.5 text-[13px] font-[650] disabled:cursor-default disabled:opacity-55";
+
 function DirectoryHeader({
   directoryName,
+  insideFolder,
   onCreateFolderClick,
   onUploadFilesClick,
   fileInputRef,
@@ -92,110 +107,140 @@ function DirectoryHeader({
     return () => document.removeEventListener("mousedown", handleDocumentClick);
   }, []);
 
+  const usagePercent =
+    maxStorageInBytes > 0
+      ? Math.min(100, Math.round((usedStorageInBytes / maxStorageInBytes) * 100))
+      : 0;
+
   return (
-    <header className="mb-7 flex flex-col gap-4 border-b border-slate-200 px-1 pb-5 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 items-center gap-3">
-        <Link to="/" title="StorageApp home">
-          <BrandMark className="h-10 w-10" />
+    <header>
+      <div className="flex items-center justify-between gap-3 border-b border-[#d6d6ca] py-5">
+        <Link
+          to="/"
+          className="font-[Georgia,serif] text-[clamp(1.25rem,2vw,1.6rem)] leading-[normal] font-semibold tracking-[-.065em] flex items-center gap-2.5"
+        >
+          <BrandMark className="h-9 w-9" /> StorageApp
         </Link>
-        <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[.16em] text-blue-600">
-            My storage
-          </p>
-          <h1 className="truncate text-xl font-bold text-slate-900">{directoryName}</h1>
-        </div>
-      </div>
-      <div className="flex items-center gap-2 sm:gap-3">
-        <button
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-          title="Create Folder"
-          onClick={onCreateFolderClick}
-          disabled={disabled}
+        <div
+          className="relative flex items-center gap-4.5 [@media(max-width:700px)]:gap-2.25"
+          ref={userMenuRef}
         >
-          <FaFolderPlus /> <span className="hidden sm:inline">New folder</span>
-        </button>
-        <button
-          className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-3 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-          title="Upload Files"
-          onClick={async () => {
-            onUploadFilesClick();
-          }}
-          disabled={disabled}
-        >
-          <FaUpload /> <span className="hidden sm:inline">Upload</span>
-        </button>
-        <input
-          ref={fileInputRef}
-          id="file-upload"
-          type="file"
-          className="hidden"
-          multiple
-          onChange={handleFileSelect}
-        />
-        <div className="relative flex" ref={userMenuRef}>
+          <Link
+            className="flex items-center gap-1.5 text-[13px] font-semibold hover:underline"
+            to="/plans"
+          >
+            Storage plans <FiArrowUpRight />
+          </Link>
           <button
-            className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-950"
-            title="User Menu"
+            className="flex min-h-9.5 cursor-pointer items-center gap-1.25 rounded-[28px] border border-[#d6d6ca] bg-[#fffdf7] py-1 pr-2 pl-1.25"
             onClick={handleUserIconClick}
+            aria-label="Account options"
+            aria-expanded={showUserMenu}
           >
             {loggedIn ? <UserAvatar name={userName} className="h-8 w-8" /> : <FaUser />}
+            <FiChevronDown />
           </button>
-
           {showUserMenu && (
-            <div className="fixed inset-x-4 top-32 z-50 overflow-hidden rounded-2xl border border-slate-200 bg-white py-2 shadow-2xl shadow-slate-300/40 sm:absolute sm:inset-auto sm:right-0 sm:top-11 sm:w-72 sm:shadow-xl">
+            <div
+              className="absolute top-[calc(100%+8px)] right-0 z-20 w-[min(270px,85vw)] rounded-[10px] border border-[#d6d6ca] bg-[#fffdf8] p-2 shadow-[0_12px_35px_#173d3220]"
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  setShowUserMenu(false);
+                  userMenuRef.current?.querySelector("button")?.focus();
+                }
+              }}
+            >
               {loggedIn ? (
                 <>
-                  <div className="px-4 py-3 text-sm text-slate-800">
-                    <div className="font-semibold">{userName}</div>
-                    <div className="mt-0.5 text-xs text-slate-500">{userEmail}</div>
-                    <div className="mt-3 flex flex-col text-xs">
-                      <div className="mb-1 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                        <div
-                          className="h-full rounded-full bg-blue-600"
-                          style={{ width: `${(usedStorageInBytes / maxStorageInBytes) * 100}%` }}
-                        ></div>
-                      </div>
-                      <div className="text-xs">
-                        {isLoadingUser
-                          ? "Loading storage…"
-                          : `${formatSize(usedStorageInBytes)} of ${formatSize(maxStorageInBytes)}`}
-                      </div>
-                    </div>
+                  <div className="mb-1.25 border-b border-[#d6d6ca] px-2.5 pt-2.25 pb-3.5 wrap-anywhere">
+                    <strong>{userName}</strong>
+                    <small className="block text-[#57675e]">{userEmail}</small>
                   </div>
-                  <div className="my-1 border-t border-slate-100" />
-                  <Link
-                    to="/plans"
-                    className="mx-2 flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-blue-700 transition hover:bg-blue-50"
-                  >
-                    Get More Storage
+                  <Link className={accountMenuLink} to="/plans">
+                    Get more storage <FiArrowUpRight />
                   </Link>
-                  <div
-                    className="mx-2 flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-slate-600 transition hover:bg-slate-50"
-                    onClick={handleLogout}
-                  >
-                    <FaSignOutAlt className="text-slate-400" /> Logout
-                  </div>
-                  <div
-                    className="mx-2 flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-slate-600 transition hover:bg-slate-50"
-                    onClick={handleLogoutAll}
-                  >
-                    <FaSignOutAlt className="text-slate-400" /> Logout all devices
-                  </div>
+                  <button className={accountMenuLink} onClick={handleLogout}>
+                    Log out <FiLogOut />
+                  </button>
+                  <button className={accountMenuLink} onClick={handleLogoutAll}>
+                    Log out all devices <FiLogOut />
+                  </button>
                 </>
               ) : (
-                <div
-                  className="mx-2 flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-slate-600 transition hover:bg-slate-50"
-                  onClick={() => {
-                    navigate("/login");
-                    setShowUserMenu(false);
-                  }}
-                >
-                  <FaSignInAlt className="text-blue-600" /> Log in
-                </div>
+                <Link className={accountMenuLink} to="/login">
+                  Log in <FiArrowUpRight />
+                </Link>
               )}
             </div>
           )}
         </div>
+      </div>
+      <div className="flex items-center justify-between gap-4 py-4">
+        <nav aria-label="Breadcrumb" className="min-w-0 text-sm text-[#57675e]">
+          <ol className="flex flex-wrap items-center gap-2">
+            <li><Link className="hover:underline" to="/drive">My workspace</Link></li>
+            <li className="flex items-center gap-2">
+              <FiChevronRight aria-hidden="true" />
+              <span aria-current={insideFolder ? undefined : "page"}>Library</span>
+            </li>
+            {insideFolder && (
+              <li className="flex min-w-0 items-center gap-2 font-semibold text-[#173d32]">
+                <FiChevronRight className="shrink-0" aria-hidden="true" />
+                <span className="truncate" aria-current="page">{directoryName}</span>
+              </li>
+            )}
+          </ol>
+        </nav>
+        <button type="button" disabled className="flex shrink-0 items-center gap-2 rounded-md border border-[#d6d6ca] px-3 py-2 text-sm text-[#57675e]">
+          <FiTrash2 aria-hidden="true" /> Trash bin
+        </button>
+      </div>
+      <div className="relative isolate flex items-end justify-between gap-7.5 overflow-hidden rounded-[5px] bg-[#173d32] p-[clamp(25px,4vw,60px)] text-[#fff7e6] before:pointer-events-none before:absolute before:top-[-75%] before:right-[-15%] before:-z-1 before:h-[250%] before:w-[68%] before:rotate-[-24deg] before:bg-[repeating-radial-gradient(ellipse_at_94%_50%,transparent_0_12px,#c8bd8a30_13px_14px,transparent_15px_22px)] [@media(max-width:700px)]:flex-col [@media(max-width:700px)]:items-stretch [@media(max-width:700px)]:gap-5">
+        <div className="min-w-0">
+          <h1 className="mt-2.5 mb-6 text-[clamp(45px,5vw,78px)] leading-[1.1] wrap-anywhere font-[Georgia,'Times_New_Roman',serif] font-normal tracking-[-.055em]">
+            {directoryName}
+          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              className={`${actionButton} bg-[#f8f0dd] text-[#173d32] enabled:hover:bg-[#fffaf0]`}
+              onClick={onUploadFilesClick}
+              disabled={disabled}
+            >
+              <FiUpload /> Upload file
+            </button>
+            <button
+              className={`${actionButton} border border-[#97ab95] bg-[#173d32] text-[#fff7e6] enabled:hover:bg-[#284f41]`}
+              onClick={onCreateFolderClick}
+              disabled={disabled}
+            >
+              <FiFolderPlus /> New folder
+            </button>
+            <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileSelect} />
+          </div>
+        </div>
+        {loggedIn && (
+          <div className="flex-[0_0_min(27%,255px)] rounded-md border border-[#71816b] bg-[#13372e] px-4.75 py-4 text-[#f8efdd] [@media(max-width:700px)]:flex-[0_1_auto]">
+            <div className="flex items-center justify-between gap-3 text-[13px]">
+              <span>Storage used</span>
+              <strong className="text-[#d7bc82]">{usagePercent}%</strong>
+            </div>
+            <div
+              className="mt-2.5 mb-1.25 h-1.25 overflow-hidden rounded-sm bg-[#415a49]"
+              role="meter"
+              aria-label="Storage used"
+              aria-valuenow={usagePercent}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
+              <span className="block h-full bg-[#d7bc82]" style={{ width: usagePercent + "%" }} />
+            </div>
+            <small className="text-[11px] tabular-nums">
+              {isLoadingUser
+                ? "Loading storage…"
+                : `${formatSize(usedStorageInBytes)} of ${formatSize(maxStorageInBytes)}`}
+            </small>
+          </div>
+        )}
       </div>
     </header>
   );

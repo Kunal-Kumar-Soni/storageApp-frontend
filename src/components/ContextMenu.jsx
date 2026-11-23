@@ -1,59 +1,49 @@
+import { FiDownload, FiEdit2, FiInfo, FiTrash2, FiX } from "react-icons/fi";
 import { useDirectoryContext } from "../context/DirectoryContext";
+
+const menuAction =
+  "flex w-full cursor-pointer items-center gap-2.5 rounded-[3px] px-2.5 py-2 text-[14px] hover:bg-[#edeee3]";
 
 function ContextMenu({ item, isUploadingItem }) {
   const { handleCancelUpload, setDeleteItem, openRenameModal, openDetailsPopup } =
     useDirectoryContext();
 
-  const menuClass =
-    "absolute right-3 top-12 z-50 min-w-36 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-xl shadow-slate-300/40";
-  const itemClass =
-    "cursor-pointer px-4 py-2.5 text-slate-600 transition hover:bg-slate-50 hover:text-slate-950";
-
-  if (item.isDirectory) {
-    return (
-      <div className={menuClass}>
-        <div className={itemClass} onClick={() => openRenameModal("directory", item.id, item.name)}>
-          Rename
-        </div>
-        <div className={itemClass} onClick={() => setDeleteItem(item)}>
-          Delete
-        </div>
-        <div className={itemClass} onClick={() => openDetailsPopup(item)}>
-          Details
-        </div>
-      </div>
-    );
-  }
-
-  if (isUploadingItem && item.isUploading) {
-    return (
-      <div className={menuClass}>
-        <div className={itemClass} onClick={() => handleCancelUpload(item.id)}>
-          Cancel
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className={menuClass}>
-      <div
-        className={itemClass}
-        onClick={() =>
-          (window.location.href = `${import.meta.env.VITE_BACKEND_BASE_URL}/file/${item.id}?action=download`)
-        }
-      >
-        Download
-      </div>
-      <div className={itemClass} onClick={() => openRenameModal("file", item.id, item.name)}>
-        Rename
-      </div>
-      <div className={itemClass} onClick={() => setDeleteItem(item)}>
-        Delete
-      </div>
-      <div className={itemClass} onClick={() => openDetailsPopup(item)}>
-        Details
-      </div>
+    <div
+      className="absolute top-[calc(100%-6px)] right-2 z-10 min-w-37.5 rounded-md border border-[#d3d1c2] bg-[#fffcf3] p-1.25 shadow-[0_10px_28px_#233b2f21]"
+      role="group"
+      aria-label={`Actions for ${item.name}`}
+    >
+      {isUploadingItem && item.isUploading ? (
+        <button className={menuAction} onClick={() => handleCancelUpload(item.id)}>
+          <FiX /> Cancel upload
+        </button>
+      ) : (
+        <>
+          {!item.isDirectory && (
+            <a
+              className={menuAction}
+              href={`${import.meta.env.VITE_BACKEND_BASE_URL}/file/${item.id}?action=download`}
+            >
+              <FiDownload /> Download
+            </a>
+          )}
+          <button
+            className={menuAction}
+            onClick={() =>
+              openRenameModal(item.isDirectory ? "directory" : "file", item.id, item.name)
+            }
+          >
+            <FiEdit2 /> Rename
+          </button>
+          <button className={menuAction} onClick={() => openDetailsPopup(item)}>
+            <FiInfo /> Details
+          </button>
+          <button className={`${menuAction} text-[#8e3a33]`} onClick={() => setDeleteItem(item)}>
+            <FiTrash2 /> Delete
+          </button>
+        </>
+      )}
     </div>
   );
 }

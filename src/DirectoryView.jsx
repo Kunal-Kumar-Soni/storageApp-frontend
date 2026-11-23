@@ -22,7 +22,7 @@ function DirectoryView() {
   const { dirId } = useParams();
   const navigate = useNavigate();
 
-  const [directoryName, setDirectoryName] = useState("Cloud Storage");
+  const [directoryName, setDirectoryName] = useState("File library");
   const [directoriesList, setDirectoriesList] = useState([]);
   const [filesList, setFilesList] = useState([]);
   const [errorMessage, setErrorMessage] = useState("");
@@ -53,7 +53,7 @@ function DirectoryView() {
     setIsLoadingDirectory(true);
     try {
       const data = await getDirectoryItems(dirId);
-      setDirectoryName(dirId ? data.name : "Cloud Storage");
+      setDirectoryName(dirId ? data.name : "File library");
       setDirectoriesList([...data.directories].reverse());
       setFilesList([...data.files].reverse());
     } catch (err) {
@@ -284,8 +284,8 @@ function DirectoryView() {
         openDetailsPopup,
       }}
     >
-      <div className="min-h-screen bg-slate-50 px-4 py-4 text-slate-900 sm:px-6 lg:px-10 lg:py-8">
-        <div className="mx-auto max-w-6xl">
+      <main className="min-h-screen bg-[#f7f5ef] px-[clamp(16px,5vw,80px)] pb-20 text-[#202e28]">
+        <div className="m-auto max-w-7xl">
           {errorMessage &&
             errorMessage !== "Directory not found or you do not have access to it!" && (
               <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-center text-sm font-medium text-rose-700">
@@ -295,6 +295,7 @@ function DirectoryView() {
 
           <DirectoryHeader
             directoryName={directoryName}
+            insideFolder={Boolean(dirId)}
             storageVersion={storageVersion}
             onCreateFolderClick={() => setShowCreateDirModal(true)}
             onUploadFilesClick={() => fileInputRef.current.click()}
@@ -332,9 +333,20 @@ function DirectoryView() {
                 Directory not found or you do not have access to it!
               </p>
             ) : (
-              <p className="mt-16 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-20 text-center text-sm text-slate-500">
-                This folder is empty. Use Upload or New folder to start organising your storage.
-              </p>
+              <section className="my-7 grid justify-items-center rounded-sm border border-[#d6d6ca] bg-[#fbfaf5] px-4.5 py-15.5 text-center">
+                <span
+                  className="relative mt-3.5 mb-5.5] block h-10.5 w-17 rotate-[-7deg] rounded-[3px] bg-[#b59b60] before:absolute before:-top-1.5 before:left-0 before:h-2.5 before:w-7.25 before:rounded-[3px] before:bg-inherit after:absolute after:inset-[7px_-2px_-2px_1px] after:-skew-x-6 after:rounded-[3px] after:bg-[linear-gradient(135deg,#eadab3,#d4b781)]"
+                  aria-hidden="true"
+                >
+                  <i className="absolute inset-[2px_5px] rotate-[4deg] border border-[#b9b5a4] bg-[#fffdf6]" />
+                </span>
+                <h2 className="font-[Georgia,'Times_New_Roman',serif] font-normal tracking-[-.055em] text-[clamp(28px,3vw,38px)]">
+                  {dirId ? "This folder is empty" : "Your library is empty"}
+                </h2>
+                <p className="mt-1 text-[14px] text-[#566259]">
+                  Upload your first file or create a folder to get started.
+                </p>
+              </section>
             )
           ) : (
             <DirectoryList items={combinedItems} />
@@ -348,7 +360,7 @@ function DirectoryView() {
             />
           )}
         </div>
-      </div>
+      </main>
     </DirectoryContext.Provider>
   );
 }
