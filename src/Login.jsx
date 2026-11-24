@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useLocation, useNavigate, Link } from "react-router-dom";
 import { GoogleLogin } from "@react-oauth/google";
 import { loginWithGoogle } from "./api/authApi";
 import { loginUser } from "./api/userApi";
@@ -12,15 +12,14 @@ const Login = () => {
     password: "ffff",
   });
   const [serverError, setServerError] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pendingLabel, setPendingLabel] = useState("");
+  const { state } = useLocation();
   const navigate = useNavigate();
   const { user, isLoading } = useCurrentUser();
 
   useEffect(() => {
-    if (user) navigate("/drive", { replace: true });
+    if (user) navigate("/dashboard", { replace: true });
   }, [user, navigate]);
-
-  if (isLoading || user) return <div className="min-h-screen bg-slate-50" />;
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -28,26 +27,32 @@ const Login = () => {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const signIn = async (request, label) => {
+    if (pendingLabel) return;
+    setPendingLabel(label);
+    setServerError("");
     try {
-      setIsSubmitting(true);
-      const data = await loginUser(formData);
-      if (data.error) setServerError(data.error);
-      else navigate("/drive");
+      const data = await request();
+      if (data.error) throw new Error(data.error);
+      await navigate("/dashboard");
     } catch (err) {
-      console.error("Login error:", err);
-      setServerError(err.response?.data?.error || "Something went wrong.");
-    } finally {
-      setIsSubmitting(false);
+      setServerError(err.response?.data?.error || err.message || "Sign-in failed. Please try again.");
+      setPendingLabel("");
     }
   };
 
   const hasError = Boolean(serverError);
+  const loadingLabel = isLoading ? "Checking your session…" : user ? "Opening your workspace…" : pendingLabel;
 
   return (
-    <AccountLayout title="Welcome back.">
-      <form className="flex flex-col" onSubmit={handleSubmit}>
+    <AccountLayout loadingLabel={loadingLabel} title="Welcome back.">
+      {state?.accountCreated && (
+        <p className="mb-4 text-sm text-[#285943]">Account created. Sign in to open your workspace.</p>
+      )}
+      <form className="flex flex-col" onSubmit={(event) => {
+        event.preventDefault();
+        signIn(() => loginUser(formData), "Signing you in…");
+      }}>
         <div className="relative mb-3">
           <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-[#183d32]">
             Email
@@ -81,16 +86,16 @@ const Login = () => {
             className={`w-full rounded-sm bg-[#fffcf6] border border-[#b7b7a8] px-3 py-3 text-sm outline-none transition ${hasError ? "ring-4 ring-rose-50" : "focus:ring-4 focus:ring-blue-100"}`}
           />
           {serverError && (
-            <span className="mt-1.5 block text-xs font-medium text-rose-600">{serverError}</span>
+            <span role="alert" className="mt-1.5 block text-xs font-medium text-rose-600">{serverError}</span>
           )}
         </div>
 
         <button
           type="submit"
-          disabled={isSubmitting}
+          disabled={Boolean(loadingLabel)}
           className="mt-2 w-full rounded-sm bg-[#183d32] py-3 text-sm font-semibold text-white transition enabled:hover:bg-[#285943] disabled:cursor-default"
         >
-          {isSubmitting ? "Signing in…" : "Login"}
+          Login
         </button>
       </form>
 
@@ -108,21 +113,16 @@ const Login = () => {
         </span>
       </div>
 
-      <div className="flex justify-center">
-        <GoogleLogin
-          onSuccess={async (credentialResponse) => {
-            try {
-              const data = await loginWithGoogle(credentialResponse.credential);
-              if (!data.error) navigate("/drive");
-            } catch (err) {
-              console.error("Google login failed:", err);
-            }
-          }}
-          onError={() => console.log("Login Failed")}
-          theme="outline"
-          text="continue_with"
-          useOneTap
-        />
+      <div className="flex min-h-10 justify-center">
+        {!loadingLabel && (
+          <GoogleLogin
+            onSuccess={({ credential }) => signIn(() => loginWithGoogle(credential), "Signing in with Google…")}
+            onError={() => setServerError("Google sign-in failed. Please try again.")}
+            theme="outline"
+            text="continue_with"
+            useOneTap
+          />
+        )}
       </div>
     </AccountLayout>
   );

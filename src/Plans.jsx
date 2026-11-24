@@ -1,140 +1,68 @@
 /* global Razorpay */
-import { useState } from "react";
-import { createSubscription, getSubscription } from "./api/subscription";
-import { useEffect } from "react";
-import LoadingIndicator from "./components/LoadingIndicator";
+import { useEffect, useState } from "react";
+import { useLoaderData, useRevalidator } from "react-router-dom";
+import { createSubscription } from "./api/subscription";
 import { AccountPage } from "./AccountLayout";
 import { HiOutlineArrowUpRight, HiOutlineCheck } from "react-icons/hi2";
 
-const PLAN_CATALOG = {
-  monthly: [
-    {
-      id: "plan_TezFOTuBXRSszs",
-      name: "Starter",
-      tagline: "Great for individuals",
-      storage: "2 TB",
-      price: 199,
-      period: "/mo",
-      cta: "Choose 2 TB",
-      features: ["Secure cloud storage", "Link & folder sharing", "Basic support"],
-      popular: false,
-    },
-    {
-      id: "plan_TezIEf0LoEdsWx",
-      name: "Pro",
-      tagline: "For creators & devs",
-      storage: "5 TB",
-      price: 399,
-      period: "/mo",
-      cta: "Choose 5 TB",
-      features: ["Everything in Starter", "Priority uploads", "Email support"],
-      popular: true,
-    },
-    {
-      id: "plan_TezLgBhYeFr1Tj",
-      name: "Ultimate",
-      tagline: "Teams & power users",
-      storage: "10 TB",
-      price: 699,
-      period: "/mo",
-      cta: "Choose 10 TB",
-      features: ["Everything in Pro", "Version history", "Priority support"],
-      popular: false,
-    },
-  ],
-  yearly: [
-    {
-      id: "plan_TezGc86qpAviFU",
-      name: "Starter",
-      tagline: "Great for individuals",
-      storage: "2 TB",
-      price: 1999,
-      period: "/yr",
-      cta: "Choose 2 TB",
-      features: ["Secure cloud storage", "Link & folder sharing", "Basic support"],
-      popular: false,
-    },
-    {
-      id: "plan_TezK4Wc6EwJrT6",
-      name: "Pro",
-      tagline: "For creators & devs",
-      storage: "5 TB",
-      price: 3999,
-      period: "/yr",
-      cta: "Choose 5 TB",
-      features: ["Everything in Starter", "Priority uploads", "Email support"],
-      popular: true,
-    },
-    {
-      id: "plan_TezNVbbASNC2kt",
-      name: "Ultimate",
-      tagline: "Teams & power users",
-      storage: "10 TB",
-      price: 6999,
-      period: "/yr",
-      cta: "Choose 10 TB",
-      features: ["Everything in Pro", "Version history", "Priority support"],
-      popular: false,
-    },
-  ],
-};
+import { PLAN_CATALOG } from "./data/planCatalog";
 
-function PlanCard({ plan, onSelect, isSubscribed, isSelecting }) {
+function PlanCard({ plan, onSelect, isSubscribed, isSelecting, checkingSubscription }) {
   return (
     <article
-      className={`flex flex-col ${
-        plan.popular
-          ? "[--cover:#183d32] [--line:#798c7e] text-[#f6f0db]"
-          : "[--cover:#e8e0cd] [--line:#b8ac92] nth-[3]:[--cover:#dfd4bf]"
+      aria-label={isSubscribed ? `${plan.name}, your current plan` : plan.name}
+      className={`relative isolate flex flex-col overflow-hidden rounded-xl border p-[clamp(1.5rem,2.5vw,2.5rem)] ${
+        isSubscribed
+          ? "border-[#234b3c] bg-[#183c31] text-[#fff9ea] shadow-[0_6px_18px_-10px_#173d32a8] [@media(max-width:760px)]:order-first"
+          : "border-[#d8d2c1] bg-[#fcfaf4] text-[#213c30]"
       }`}
     >
-      <div className="flex items-end justify-between gap-2">
-        <div className="self-start rounded-[5px_0_0] bg-(--cover) pt-[.8rem] pr-10 pb-[.3rem] pl-6 [clip-path:polygon(0_0,calc(100%-1rem)_0,100%_100%,0_100%)]">
-          <h2 className="font-[system-ui,sans-serif] text-[.8rem] leading-normal font-semibold tracking-[.11em] uppercase">
-            {plan.name}
-          </h2>
-        </div>
-        {plan.popular && (
-          <span className="pb-[.3rem] text-[.72rem] font-semibold text-[#725a2b]">
-            Most popular
+      {isSubscribed && (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-44 bg-[repeating-radial-gradient(ellipse_at_108%_-65%,transparent_0_11px,#dec79333_11.5px_12px,transparent_12.5px_20px)] mask-[linear-gradient(245deg,black,transparent_68%)]" />
+      )}
+      <div className="mb-6 flex min-h-6 items-center justify-between gap-2">
+        <h2 className={`text-sm font-semibold tracking-wide ${isSubscribed ? "text-[#f5e9cc]" : "text-[#425547]"}`}>
+          {plan.name}
+        </h2>
+        {isSubscribed ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f4e5bd] px-2.5 py-1 text-xs font-bold text-[#233f31]">
+            <HiOutlineCheck className="size-4" aria-hidden="true" /> Current plan
           </span>
+        ) : plan.popular && !checkingSubscription && (
+          <span className="text-xs font-medium text-[#706447]">Most popular</span>
         )}
       </div>
-      <div className="flex h-full flex-col rounded-[0_5px_5px] bg-(--cover) px-[clamp(1.25rem,2.1vw,2.2rem)] pt-6 pb-[clamp(1.25rem,2.1vw,2.2rem)] shadow-[0_3px_0_-1px_#f7f4eb,0_5px_0_-1px_var(--line)] [@media(max-width:760px)]:p-6">
-        <div>
-          <div className="font-[Georgia,'Times_New_Roman',serif] text-[clamp(3.5rem,6.7vw,6.4rem)] leading-none font-normal tracking-[-.07em] [@media(max-width:760px)]:text-[4rem]">
-            {plan.storage}
-          </div>
-          <p className="mt-2 text-[.9rem]">{plan.tagline}</p>
-        </div>
-        <div className="mt-[1.6rem] border-t border-(--line) pt-4 text-[1.45rem] font-semibold">
-          ₹{plan.price.toLocaleString("en-IN")}{" "}
-          <small className="text-[.8rem] font-normal">{plan.period}</small>
-        </div>
-        <ul className="mt-[1.3rem] mb-[1.8rem] grid gap-2">
-          {plan.features.map((feature) => (
-            <li key={feature} className="flex items-center gap-2 text-[.88rem]">
-              <HiOutlineCheck className="shrink-0" aria-hidden="true" /> {feature}
-            </li>
-          ))}
-        </ul>
+      <p className="font-[Georgia,serif] text-[clamp(3.6rem,5.5vw,5.5rem)] leading-none tracking-[-.065em]">
+        {plan.storage}
+      </p>
+      <p className={`mt-2 text-sm ${isSubscribed ? "text-[#d7e2d4]" : "text-[#556357]"}`}>{plan.tagline}</p>
+      <p className={`mt-7 border-t pt-5 ${isSubscribed ? "border-[#526e60]" : "border-[#dbd8cc]"}`}>
+        <strong className="text-2xl font-semibold">₹{plan.price.toLocaleString("en-IN")}</strong>
+        <span className="ml-1 text-sm">{plan.period}</span>
+      </p>
+      <ul className="mt-5 mb-8 grid gap-2.5">
+        {plan.features.map((feature) => (
+          <li key={feature} className="flex items-center gap-2.5 text-sm">
+            <HiOutlineCheck className={`size-4 shrink-0 ${isSubscribed ? "text-[#dfcb98]" : "text-[#66806b]"}`} aria-hidden="true" /> {feature}
+          </li>
+        ))}
+      </ul>
+      {isSubscribed ? (
+        <p className="mt-auto flex min-h-11 items-center gap-2 border-t border-[#526e60] pt-2 text-sm text-[#e1e9da]">
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-[#c3d49e]" />
+          {plan.period === "/yr" ? "Billed annually" : "Billed monthly"}
+        </p>
+      ) : (
         <button
           onClick={() => onSelect(plan)}
-          disabled={isSelecting || isSubscribed}
-          className={`mt-auto flex cursor-pointer items-center justify-between rounded-[3px] border px-4 py-[.7rem] font-[system-ui,sans-serif] text-[.88rem] leading-normal font-semibold disabled:cursor-default disabled:opacity-70 ${
-            plan.popular
-              ? "border-[#e5ce98] bg-[#e5ce98] text-[#183d32] enabled:hover:bg-[#f4e3bd]"
-              : "border-current enabled:hover:bg-[#183d32] enabled:hover:text-[#f7f4eb]"
-          }`}
+          disabled={checkingSubscription || isSelecting}
+          aria-busy={checkingSubscription || isSelecting}
+          className={`mt-auto flex min-h-11 cursor-pointer items-center justify-between rounded-md border border-[#9aa99a] px-4 text-sm font-semibold transition-colors enabled:hover:bg-[#e8ede3] disabled:cursor-default ${checkingSubscription ? "invisible" : ""}`}
         >
-          {isSubscribed ? "Already subscribed" : isSelecting ? "Opening checkout…" : plan.cta}
-          {isSubscribed ? (
-            <HiOutlineCheck aria-hidden="true" />
-          ) : (
-            <HiOutlineArrowUpRight aria-hidden="true" />
-          )}
+          {isSelecting ? "Opening checkout…" : plan.cta}
+          <HiOutlineArrowUpRight aria-hidden="true" />
         </button>
-      </div>
+      )}
     </article>
   );
 }
@@ -156,25 +84,20 @@ function razorpayPopup({ subscriptionId }) {
 }
 
 export default function Plans() {
-  const [mode, setMode] = useState("monthly");
+  const membership = useLoaderData();
+  const { revalidate, state } = useRevalidator();
+  return <PlansScreen subscribedPlanIds={membership} onRetry={revalidate} retrying={state === "loading"} />;
+}
+
+export function PlansScreen({ subscribedPlanIds, onRetry, retrying }) {
+  const [selectedPeriod, setSelectedPeriod] = useState(null);
+  const currentPeriod = Object.keys(PLAN_CATALOG).find((period) =>
+    PLAN_CATALOG[period].some((plan) => subscribedPlanIds?.includes(plan.id)),
+  );
+  const mode = selectedPeriod ?? currentPeriod ?? "monthly";
   const plans = PLAN_CATALOG[mode];
 
-  const [subscribedPlanIds, setSubscribedPlanIds] = useState([]);
-  const [isLoadingPlans, setIsLoadingPlans] = useState(true);
   const [selectingPlanId, setSelectingPlanId] = useState(null);
-  const getSubscriptionData = async () => {
-    try {
-      const data = await getSubscription();
-      setSubscribedPlanIds(data.subscribedPlanIds);
-    } catch (error) {
-      console.log(error);
-    } finally {
-      setIsLoadingPlans(false);
-    }
-  };
-  useEffect(() => {
-    getSubscriptionData();
-  }, []);
 
   async function handleSelect(plan) {
     try {
@@ -199,7 +122,7 @@ export default function Plans() {
   return (
     <AccountPage>
       <main className="mx-auto max-w-295 pt-[clamp(3rem,6vw,6.5rem)]">
-        <header className="mb-[clamp(2.5rem,5vw,5rem)] flex items-end justify-between gap-6 [@media(max-width:760px)]:mb-8 [@media(max-width:760px)]:flex-col [@media(max-width:760px)]:items-start">
+        <header className="flex items-end justify-between gap-6 [@media(max-width:760px)]:flex-col [@media(max-width:760px)]:items-start">
           <div>
             <h1 className="mb-3 font-[Georgia,'Times_New_Roman',serif] text-[clamp(2.7rem,5vw,4.8rem)] leading-[.99] font-normal tracking-[-.065em]">
               Storage plans<span className="text-[#a27940]">.</span>
@@ -216,27 +139,35 @@ export default function Plans() {
                 className="cursor-pointer rounded-[inherit] px-[1.2rem] py-2 text-[.85rem] aria-pressed:bg-[#183d32] aria-pressed:text-white"
                 key={period}
                 aria-pressed={mode === period}
-                onClick={() => setMode(period)}
+                onClick={() => setSelectedPeriod(period)}
               >
                 {period === "monthly" ? "Monthly" : "Yearly"}
               </button>
             ))}
           </div>
         </header>
-        {isLoadingPlans ? (
-          <LoadingIndicator label="Checking your subscription…" />
-        ) : (
-          <div className="grid grid-cols-3 gap-[clamp(.75rem,2vw,2rem)] [@media(max-width:760px)]:grid-cols-1 [@media(max-width:760px)]:gap-8">
-            {plans.map((plan) => (
-              <PlanCard
-                key={plan.id}
-                plan={plan}
-                onSelect={handleSelect}
-                isSubscribed={subscribedPlanIds.includes(plan.id)}
-                isSelecting={selectingPlanId === plan.id}
-              />
-            ))}
-          </div>
+        <div
+          aria-busy={subscribedPlanIds === undefined}
+          className="mt-[clamp(2.75rem,5vw,5rem)] grid grid-cols-3 gap-[clamp(.75rem,2vw,2rem)] [@media(max-width:760px)]:grid-cols-1 [@media(max-width:760px)]:gap-8"
+        >
+          {plans.map((plan) => (
+            <PlanCard
+              key={plan.id}
+              plan={plan}
+              onSelect={handleSelect}
+              checkingSubscription={!Array.isArray(subscribedPlanIds)}
+              isSubscribed={subscribedPlanIds?.includes(plan.id)}
+              isSelecting={selectingPlanId === plan.id}
+            />
+          ))}
+        </div>
+        {subscribedPlanIds === null && (
+          <p role="status" className="mt-6 text-sm">
+            Your subscription status couldn’t be loaded.{" "}
+            <button className="font-semibold underline" disabled={retrying} onClick={onRetry}>
+              {retrying ? "Retrying…" : "Try again"}
+            </button>
+          </p>
         )}
         <p className="my-[1.7rem] text-[.78rem] text-[#5e665b]">
           Prices shown are indicative demo rates in Indian rupees.

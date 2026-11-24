@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import DirectoryHeader from "./components/DirectoryHeader";
 import CreateDirectoryModal from "./components/CreateDirectoryModal";
 import RenameModal from "./components/RenameModal";
@@ -18,15 +18,23 @@ import DetailsPopup from "./components/DetailsPopup";
 import ConfirmDeleteModal from "./components/ConfirmDeleteModel";
 import LoadingIndicator from "./components/LoadingIndicator";
 
+const inaccessibleDirectory = "Directory not found or you do not have access to it!";
+
 function DirectoryView() {
   const { dirId } = useParams();
   const navigate = useNavigate();
 
-  const [directoryName, setDirectoryName] = useState("File library");
-  const [directoriesList, setDirectoriesList] = useState([]);
-  const [filesList, setFilesList] = useState([]);
-  const [errorMessage, setErrorMessage] = useState("");
-  const [isLoadingDirectory, setIsLoadingDirectory] = useState(true);
+  const { state: locationState } = useLocation();
+  const [directory, setDirectory] = useState(null);
+  const [directoryVersion, setDirectoryVersion] = useState(0);
+  const [actionError, setErrorMessage] = useState("");
+  const current = directory && directory.id === dirId ? directory : null;
+  const directoryName = dirId
+    ? current?.name || locationState?.folderName || "Folder"
+    : "My workspace";
+  const errorMessage = actionError || current?.error;
+  const accessDenied = current?.error === inaccessibleDirectory;
+  const loadFailed = Boolean(current?.error && !current.files);
   const [showCreateDirModal, setShowCreateDirModal] = useState(false);
   const [newDirname, setNewDirname] = useState("New Folder");
   const [showRenameModal, setShowRenameModal] = useState(false);
@@ -49,23 +57,43 @@ function DirectoryView() {
   const openDetailsPopup = (item) => setDetailsItem(item);
   const closeDetailsPopup = () => setDetailsItem(null);
 
-  const loadDirectory = async () => {
-    setIsLoadingDirectory(true);
-    try {
-      const data = await getDirectoryItems(dirId);
-      setDirectoryName(dirId ? data.name : "File library");
-      setDirectoriesList([...data.directories].reverse());
-      setFilesList([...data.files].reverse());
-    } catch (err) {
-      if (err.response?.status === 401) navigate("/login");
-      else setErrorMessage(err.response?.data?.error || err.message);
-    } finally {
-      setIsLoadingDirectory(false);
-    }
-  };
+  function refreshDirectory() {
+    setDirectoryVersion((version) => version + 1);
+  }
 
   useEffect(() => {
-    loadDirectory();
+    let active = true;
+
+    getDirectoryItems(dirId)
+      .then((data) => {
+        if (!active) return;
+        setDirectory({
+          id: dirId,
+          name: data.name,
+          folders: [...data.directories].reverse(),
+          files: [...data.files].reverse(),
+        });
+      })
+      .catch((err) => {
+        if (!active) return;
+        if (err.response?.status === 401) {
+          navigate("/login");
+          return;
+        }
+        const error = err.response?.data?.error || err.message;
+        setDirectory((previous) => {
+          const keepItems = previous?.id === dirId && ![403, 404].includes(err.response?.status);
+          return { ...(keepItems ? previous : {}), id: dirId, error };
+        });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [dirId, directoryVersion, navigate]);
+
+  useEffect(() => {
+    setErrorMessage("");
     setActiveContextMenu(null);
   }, [dirId]);
 
@@ -104,8 +132,10 @@ function DirectoryView() {
   }
 
   function handleRowClick(type, id) {
-    if (type === "directory") navigate(`/directory/${id}`);
-    else window.location.href = `${import.meta.env.VITE_BACKEND_BASE_URL}/file/${id}`;
+    if (type === "directory") {
+      const folder = current?.folders?.find((entry) => entry.id === id);
+      navigate(`/dashboard/directory/${id}`, { state: { folderName: folder?.name } });
+    } else window.location.href = `${import.meta.env.VITE_BACKEND_BASE_URL}/file/${id}`;
   }
 
   async function handleFileSelect(e) {
@@ -121,6 +151,7 @@ function DirectoryView() {
 
     const tempItem = {
       file,
+      parentDirId: dirId,
       name: file.name,
       size: file.size,
       id: `temp-${crypto.randomUUID()}`,
@@ -139,13 +170,12 @@ function DirectoryView() {
       const { uploadedSignedUrl, fileId } = data;
 
       // Optimistically show the file in the list
-      setFilesList((prev) => [tempItem, ...prev]);
       setUploadItem(tempItem);
       e.target.value = "";
 
       startUpload({ item: tempItem, uploadedSignedUrl, fileId });
     } catch (err) {
-      setErrorMessage(err.response.data.error);
+      setErrorMessage(err.response?.data?.error || err.message);
       setTimeout(() => setErrorMessage(""), 3000);
     }
   }
@@ -164,22 +194,36 @@ function DirectoryView() {
     });
 
     xhr.onload = async () => {
-      if (xhr.status == 200) {
-        const fileUploadResponse = await uploadComplete(fileId);
+      try {
+        if (xhr.status !== 200) throw new Error("File could not be uploaded.");
+        await uploadComplete(fileId);
         setStorageVersion((version) => version + 1);
-        console.log(fileUploadResponse);
-      } else {
-        setErrorMessage("File couldn't uploaded");
+        setDirectory((previous) => {
+          if (
+            !previous ||
+            previous.id !== item.parentDirId ||
+            previous.files?.some((file) => file.id === fileId)
+          )
+            return previous;
+          const uploadedFile = {
+            id: fileId,
+            name: item.name,
+            size: item.size,
+            createdAt: new Date().toISOString(),
+          };
+          return { ...previous, files: [uploadedFile, ...(previous.files || [])] };
+        });
+      } catch (err) {
+        setErrorMessage(err.response?.data?.error || err.message);
         setTimeout(() => setErrorMessage(""), 3000);
+      } finally {
+        setUploadItem(null);
+        refreshDirectory();
       }
-      setUploadItem(null);
-      loadDirectory();
     };
 
     xhr.onerror = () => {
       setErrorMessage("Something went wrong!");
-      // Remove temp item from the list
-      setFilesList((prev) => prev.filter((f) => f.id !== item.id));
       setUploadItem(null);
       setTimeout(() => setErrorMessage(""), 3000);
     };
@@ -191,8 +235,6 @@ function DirectoryView() {
     if (uploadItem && uploadItem.id === tempId && xhrRef.current) {
       xhrRef.current.abort();
     }
-    // Remove temp item and reset state
-    setFilesList((prev) => prev.filter((f) => f.id !== tempId));
     setUploadItem(null);
   }
 
@@ -205,7 +247,7 @@ function DirectoryView() {
       }
       setStorageVersion((version) => version + 1);
       setDeleteItem(null);
-      loadDirectory();
+      refreshDirectory();
     } catch (err) {
       setErrorMessage(err.response?.data?.error || err.message);
     }
@@ -217,7 +259,7 @@ function DirectoryView() {
       await createDirectory(dirId, newDirname);
       setNewDirname("New Folder");
       setShowCreateDirModal(false);
-      loadDirectory();
+      refreshDirectory();
     } catch (err) {
       setErrorMessage(err.response?.data?.error || err.message);
     }
@@ -240,7 +282,7 @@ function DirectoryView() {
       setRenameValue("");
       setRenameType(null);
       setRenameId(null);
-      loadDirectory();
+      refreshDirectory();
     } catch (err) {
       setErrorMessage(err.response?.data?.error || err.message);
     }
@@ -252,13 +294,12 @@ function DirectoryView() {
     return () => document.removeEventListener("click", handleDocumentClick);
   }, []);
 
-  // useEffect(() => {
-  //   window.location.reload();
-  // }, []);
-
   const combinedItems = [
-    ...directoriesList.map((d) => ({ ...d, isDirectory: true })),
-    ...filesList.map((f) => ({ ...f, isDirectory: false })),
+    ...(current?.folders || []).map((d) => ({ ...d, isDirectory: true })),
+    ...(uploadItem && uploadItem.parentDirId === dirId
+      ? [{ ...uploadItem, isDirectory: false }]
+      : []),
+    ...(current?.files || []).map((f) => ({ ...f, isDirectory: false })),
   ];
 
   // For compatibility with children expecting these values:
@@ -284,15 +325,8 @@ function DirectoryView() {
         openDetailsPopup,
       }}
     >
-      <main className="min-h-screen bg-[#f7f5ef] px-[clamp(16px,5vw,80px)] pb-20 text-[#202e28]">
-        <div className="m-auto max-w-7xl">
-          {errorMessage &&
-            errorMessage !== "Directory not found or you do not have access to it!" && (
-              <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-center text-sm font-medium text-rose-700">
-                {errorMessage}
-              </div>
-            )}
-
+      <main className="min-h-screen bg-[#f7f5ef] px-page-gutter pb-20 text-[#202e28]">
+        <div className="m-auto max-w-page">
           <DirectoryHeader
             directoryName={directoryName}
             insideFolder={Boolean(dirId)}
@@ -301,8 +335,14 @@ function DirectoryView() {
             onUploadFilesClick={() => fileInputRef.current.click()}
             fileInputRef={fileInputRef}
             handleFileSelect={handleFileSelect}
-            disabled={errorMessage === "Directory not found or you do not have access to it!"}
+            disabled={accessDenied}
           />
+
+          {errorMessage && errorMessage !== inaccessibleDirectory && (
+            <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-center text-sm font-medium text-rose-700">
+              {errorMessage}
+            </div>
+          )}
 
           {showCreateDirModal && (
             <CreateDirectoryModal
@@ -325,29 +365,27 @@ function DirectoryView() {
 
           {detailsItem && <DetailsPopup item={detailsItem} onClose={closeDetailsPopup} />}
 
-          {isLoadingDirectory ? (
-            <LoadingIndicator label="Loading your files…" />
-          ) : combinedItems.length === 0 ? (
-            errorMessage === "Directory not found or you do not have access to it!" ? (
-              <p className="mt-16 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-20 text-center text-sm text-slate-500">
-                Directory not found or you do not have access to it!
+          {!current ? (
+            <LoadingIndicator label="Loading your files…" className="min-h-56" />
+          ) : accessDenied ? (
+            <p className="mt-16 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-20 text-center text-sm text-slate-500">
+              {inaccessibleDirectory}
+            </p>
+          ) : loadFailed ? null : combinedItems.length === 0 ? (
+            <section className="my-7 grid justify-items-center rounded-sm border border-[#d6d6ca] bg-[#fbfaf5] px-4.5 py-15.5 text-center">
+              <span
+                className="relative mt-3.5 mb-5.5] block h-10.5 w-17 rotate-[-7deg] rounded-[3px] bg-[#b59b60] before:absolute before:-top-1.5 before:left-0 before:h-2.5 before:w-7.25 before:rounded-[3px] before:bg-inherit after:absolute after:inset-[7px_-2px_-2px_1px] after:-skew-x-6 after:rounded-[3px] after:bg-[linear-gradient(135deg,#eadab3,#d4b781)]"
+                aria-hidden="true"
+              >
+                <i className="absolute inset-[2px_5px] rotate-[4deg] border border-[#b9b5a4] bg-[#fffdf6]" />
+              </span>
+              <h2 className="font-[Georgia,'Times_New_Roman',serif] font-normal tracking-[-.055em] text-[clamp(28px,3vw,38px)]">
+                {dirId ? "This folder is empty" : "Your library is empty"}
+              </h2>
+              <p className="mt-1 text-[14px] text-[#566259]">
+                Upload your first file or create a folder to get started.
               </p>
-            ) : (
-              <section className="my-7 grid justify-items-center rounded-sm border border-[#d6d6ca] bg-[#fbfaf5] px-4.5 py-15.5 text-center">
-                <span
-                  className="relative mt-3.5 mb-5.5] block h-10.5 w-17 rotate-[-7deg] rounded-[3px] bg-[#b59b60] before:absolute before:-top-1.5 before:left-0 before:h-2.5 before:w-7.25 before:rounded-[3px] before:bg-inherit after:absolute after:inset-[7px_-2px_-2px_1px] after:-skew-x-6 after:rounded-[3px] after:bg-[linear-gradient(135deg,#eadab3,#d4b781)]"
-                  aria-hidden="true"
-                >
-                  <i className="absolute inset-[2px_5px] rotate-[4deg] border border-[#b9b5a4] bg-[#fffdf6]" />
-                </span>
-                <h2 className="font-[Georgia,'Times_New_Roman',serif] font-normal tracking-[-.055em] text-[clamp(28px,3vw,38px)]">
-                  {dirId ? "This folder is empty" : "Your library is empty"}
-                </h2>
-                <p className="mt-1 text-[14px] text-[#566259]">
-                  Upload your first file or create a folder to get started.
-                </p>
-              </section>
-            )
+            </section>
           ) : (
             <DirectoryList items={combinedItems} />
           )}

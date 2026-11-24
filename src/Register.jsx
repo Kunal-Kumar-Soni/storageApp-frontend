@@ -5,6 +5,7 @@ import { loginWithGoogle, sendOtp, verifyOtp } from "./api/authApi";
 import { registerUser } from "./api/userApi";
 import useCurrentUser from "./hooks/useCurrentUser";
 import AccountLayout from "./AccountLayout";
+import { InlineAccountProgress } from "./components/AccountProgress";
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -13,21 +14,22 @@ const Register = () => {
     password: "ffff",
   });
   const [serverError, setServerError] = useState("");
-  const [isSuccess, setIsSuccess] = useState(false);
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [otpVerified, setOtpVerified] = useState(false);
   const [otpError, setOtpError] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
-  const [isRegistering, setIsRegistering] = useState(false);
+  const [pendingLabel, setPendingLabel] = useState("");
   const [countdown, setCountdown] = useState(0);
 
   const navigate = useNavigate();
   const { user, isLoading } = useCurrentUser();
+  const loadingLabel = isLoading ? "Checking your session…" : user ? "Opening your workspace…" : pendingLabel;
+  const otpPending = isSending || isVerifying;
 
   useEffect(() => {
-    if (user) navigate("/drive", { replace: true });
+    if (user) navigate("/dashboard", { replace: true });
   }, [user, navigate]);
 
   useEffect(() => {
@@ -37,8 +39,6 @@ const Register = () => {
     }
   }, [countdown]);
 
-  if (isLoading || user) return <div className="min-h-screen bg-slate-50" />;
-
   const handleChange = (e) => {
     const { name, value } = e.target;
     if (name === "email") {
@@ -46,6 +46,7 @@ const Register = () => {
       setOtpError("");
       setOtpSent(false);
       setOtpVerified(false);
+      setOtp("");
       setCountdown(0);
     }
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -56,6 +57,8 @@ const Register = () => {
     try {
       setIsSending(true);
       await sendOtp(formData.email);
+      setOtpVerified(false);
+      setOtp("");
       setOtpSent(true);
       setCountdown(60);
       setOtpError("");
@@ -82,21 +85,37 @@ const Register = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loadingLabel || otpPending) return;
     if (!otpVerified) return setOtpError("Please verify your email with OTP.");
+    setPendingLabel("Creating your account…");
+    setServerError("");
     try {
-      setIsRegistering(true);
       await registerUser({ ...formData, otp });
-      setIsSuccess(true);
-      setTimeout(() => navigate("/drive"), 2000);
+      await navigate("/login", { replace: true, state: { accountCreated: true } });
     } catch (err) {
-      setServerError(err.response?.data?.error || "Something went wrong.");
-    } finally {
-      setIsRegistering(false);
+      const error = err.response?.data?.error;
+      const message = error && typeof error === "object" ? Object.values(error).flat().join(" ") : error;
+      setServerError(message || "Could not create your account. Please try again.");
+      setPendingLabel("");
+    }
+  };
+
+  const handleGoogleSignIn = async ({ credential }) => {
+    if (loadingLabel) return;
+    setPendingLabel("Signing in with Google…");
+    setServerError("");
+    try {
+      const data = await loginWithGoogle(credential);
+      if (data.error) throw new Error(data.error);
+      await navigate("/dashboard");
+    } catch (err) {
+      setServerError(err.response?.data?.error || err.message || "Google sign-in failed. Please try again.");
+      setPendingLabel("");
     }
   };
 
   return (
-    <AccountLayout title="Create your account.">
+    <AccountLayout loadingLabel={loadingLabel} title="Create your account.">
       <form className="flex flex-col" onSubmit={handleSubmit}>
         <div className="relative mb-3">
           <label htmlFor="name" className="mb-1.5 block text-sm font-semibold text-[#183d32]">
@@ -125,6 +144,7 @@ const Register = () => {
               autoComplete="email"
               name="email"
               required
+              readOnly={otpPending}
               value={formData.email}
               onChange={handleChange}
               className={`w-full rounded-sm bg-[#fffcf6] border border-[#b7b7a8] px-3 py-3 pr-24 text-sm outline-none transition ${serverError ? "" : "focus:ring-4 focus:ring-blue-100"}`}
@@ -132,14 +152,14 @@ const Register = () => {
             <button
               type="button"
               onClick={handleSendOtp}
-              disabled={isSending || countdown > 0}
+              disabled={otpPending || countdown > 0}
               className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg bg-blue-600 px-2 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:cursor-default"
             >
-              {isSending ? "Sending..." : countdown > 0 ? `${countdown}s` : "Send OTP"}
+              {isSending ? <InlineAccountProgress>Sending</InlineAccountProgress> : countdown > 0 ? `${countdown}s` : "Send OTP"}
             </button>
           </div>
           {serverError && (
-            <span className="mt-1.5 block text-xs font-medium text-rose-600">{serverError}</span>
+            <span role="alert" className="mt-1.5 block text-xs font-medium text-rose-600">{serverError}</span>
           )}
         </div>
 
@@ -159,6 +179,7 @@ const Register = () => {
                 id="otp"
                 autoComplete="one-time-code"
                 maxLength={4}
+                readOnly={otpPending || otpVerified}
                 value={otp}
                 onChange={(e) => setOtp(e.target.value)}
                 className="w-full rounded-sm bg-[#fffcf6] border border-[#b7b7a8] px-3 py-3 pr-24 text-sm outline-none transition focus:ring-4 focus:ring-blue-100"
@@ -166,10 +187,10 @@ const Register = () => {
               <button
                 type="button"
                 onClick={handleVerifyOtp}
-                disabled={isVerifying || otpVerified}
+                disabled={otpPending || otpVerified}
                 className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg bg-blue-600 px-2 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:cursor-default"
               >
-                {isVerifying ? "Verifying..." : otpVerified ? "Verified" : "Verify OTP"}
+                {isVerifying ? <InlineAccountProgress>Verifying</InlineAccountProgress> : otpVerified ? "Verified" : "Verify OTP"}
               </button>
             </div>
             {otpError && (
@@ -196,10 +217,10 @@ const Register = () => {
 
         <button
           type="submit"
-          className={`mt-2 w-full rounded-sm bg-[#183d32] py-3 text-sm font-semibold text-white transition enabled:hover:bg-[#285943] disabled:cursor-default ${!otpVerified || isSuccess || isRegistering ? "opacity-60" : ""}`}
-          disabled={!otpVerified || isSuccess || isRegistering}
+          className="mt-2 w-full rounded-sm bg-[#183d32] py-3 text-sm font-semibold text-white transition enabled:hover:bg-[#285943] disabled:cursor-default disabled:opacity-60"
+          disabled={!otpVerified || otpPending || Boolean(loadingLabel)}
         >
-          {isSuccess ? "Registration Successful" : isRegistering ? "Creating account…" : "Register"}
+          Register
         </button>
       </form>
 
@@ -217,17 +238,16 @@ const Register = () => {
         </span>
       </div>
 
-      <div className="flex justify-center">
-        <GoogleLogin
-          onSuccess={async (credentialResponse) => {
-            const data = await loginWithGoogle(credentialResponse.credential);
-            if (!data.error) navigate("/drive");
-          }}
-          onError={() => console.log("Login Failed")}
-          theme="outline"
-          text="continue_with"
-          useOneTap
-        />
+      <div className="flex min-h-10 justify-center">
+        {!loadingLabel && (
+          <GoogleLogin
+            onSuccess={handleGoogleSignIn}
+            onError={() => setServerError("Google sign-in failed. Please try again.")}
+            theme="outline"
+            text="continue_with"
+            useOneTap
+          />
+        )}
       </div>
     </AccountLayout>
   );

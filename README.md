@@ -41,11 +41,11 @@ VITE_RAZORPAY_KEY=your-razorpay-public-key-id
 
 Replace the example values with your own:
 
-| Setting | What it is for |
-| --- | --- |
-| `VITE_BACKEND_BASE_URL` | The base URL of the running backend API. |
-| `VITE_GOOGLE_CLIENT_ID` | The Google OAuth client ID used by Google sign-in. |
-| `VITE_RAZORPAY_KEY` | The Razorpay public key ID used to open subscription checkout. |
+| Setting                 | What it is for                                                 |
+| ----------------------- | -------------------------------------------------------------- |
+| `VITE_BACKEND_BASE_URL` | The base URL of the running backend API.                       |
+| `VITE_GOOGLE_CLIENT_ID` | The Google OAuth client ID used by Google sign-in.             |
+| `VITE_RAZORPAY_KEY`     | The Razorpay public key ID used to open subscription checkout. |
 
 The backend URL and Google client ID are needed for the app's main features and Google sign-in, respectively. Razorpay settings are only needed if you want to use subscription checkout. Ask the person who runs your backend for the correct values and setup instructions.
 
@@ -61,25 +61,26 @@ Open the local URL printed in your terminal. Keep the backend running while you 
 
 ## Other commands
 
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Starts the local development server. |
-| `npm run build` | Builds the app for deployment. The output is saved in `dist/`. |
-| `npm run preview` | Serves the built app locally so you can check it. Run the build first. |
-| `npm run lint` | Checks the project files with ESLint. |
-| `npm test` | Runs the current placeholder test script; it does not yet test app features. |
+| Command           | What it does                                                                 |
+| ----------------- | ---------------------------------------------------------------------------- |
+| `npm run dev`     | Starts the local development server.                                         |
+| `npm run build`   | Builds the app for deployment. The output is saved in `dist/`.               |
+| `npm run preview` | Serves the built app locally so you can check it. Run the build first.       |
+| `npm run lint`    | Checks the project files with ESLint.                                        |
+| `npm test`        | Runs the current placeholder test script; it does not yet test app features. |
 
 ## Pages
 
-| Page | What it is for |
-| --- | --- |
-| `/` | Welcome page. |
-| `/register` | Create an account. |
-| `/login` | Sign in. |
-| `/drive` | Open the top-level storage folder. |
-| `/directory/:dirId` | Open a folder by its ID. |
-| `/plans` | View storage plans and subscription options. |
-| `/users` | User administration; access depends on your account permissions. |
+| Page                | What it is for                                                   |
+| ------------------- | ---------------------------------------------------------------- |
+| `/`                 | Welcome page.                                                    |
+| `/register`         | Create an account.                                               |
+| `/login`            | Sign in.                                                         |
+| `/dashboard`        | Open the top-level storage folder.                               |
+| `/dashboard/trash` | Preview the trash empty state. |
+| `/dashboard/directory/:dirId` | Open a folder by its ID.                                         |
+| `/dashboard/plans`            | View storage plans and subscription options.                     |
+| `/dashboard/users`            | User administration; access depends on your account permissions. |
 
 ## Project layout
 

@@ -1,6 +1,15 @@
 @import "tailwindcss";
 
 @theme {
+  --spacing-page-gutter: clamp(1rem, 5vw, 5rem);
+  --container-page: 80rem;
+  --animate-loading-sweep: loading-sweep 1.65s ease-in-out infinite alternate;
+
+  @keyframes loading-sweep {
+    from { transform: translateX(0); }
+    to { transform: translateX(200%); }
+  }
+
   --color-blue-50: #eff8f3;
   --color-blue-100: #dbefe3;
   --color-blue-200: #b8dec7;

@@ -18,7 +18,10 @@ function RenameModal({ renameType, renameValue, setRenameValue, onClose, onRenam
 
   return (
     <DriveDialog onClose={onClose}>
-      <h2 id="drive-dialog-title" className="mt-2 font-[Georgia,serif] text-[2rem] leading-[1.15] font-normal tracking-[-.045em] text-slate-900">
+      <h2
+        id="drive-dialog-title"
+        className="mt-2 font-[Georgia,serif] text-[2rem] leading-[1.15] font-normal tracking-[-.045em] text-slate-900"
+      >
         Rename {renameType === "file" ? "File" : "Folder"}
       </h2>
       <form onSubmit={onRenameSubmit}>

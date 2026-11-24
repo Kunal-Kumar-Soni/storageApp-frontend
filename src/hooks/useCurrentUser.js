@@ -1,15 +1,27 @@
 import { useEffect, useState } from "react";
 import { fetchUser } from "../api/userApi";
 
+let sessionRequest;
+
+function checkSession() {
+  if (!sessionRequest) {
+    sessionRequest = fetchUser()
+      .catch(() => null)
+      .finally(() => { sessionRequest = undefined; });
+  }
+  return sessionRequest;
+}
+
 export default function useCurrentUser() {
-  const [user, setUser] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [session, setSession] = useState({ user: null, isLoading: true });
 
   useEffect(() => {
     let active = true;
-    fetchUser().then((data) => active && setUser(data)).catch(() => active && setUser(null)).finally(() => active && setIsLoading(false));
+    checkSession().then((user) => {
+      if (active) setSession({ user, isLoading: false });
+    });
     return () => { active = false; };
   }, []);
 
-  return { user, isLoading };
+  return session;
 }

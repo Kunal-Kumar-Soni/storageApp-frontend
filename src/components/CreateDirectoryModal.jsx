@@ -13,7 +13,12 @@ function CreateDirectoryModal({ newDirname, setNewDirname, onClose, onCreateDire
 
   return (
     <DriveDialog onClose={onClose}>
-      <h2 id="drive-dialog-title" className="mt-2 font-[Georgia,serif] text-[2rem] leading-[1.15] font-normal tracking-[-.045em] text-slate-900">New folder</h2>
+      <h2
+        id="drive-dialog-title"
+        className="mt-2 font-[Georgia,serif] text-[2rem] leading-[1.15] font-normal tracking-[-.045em] text-slate-900"
+      >
+        New folder
+      </h2>
       <form onSubmit={onCreateDirectory}>
         <input
           ref={inputRef}

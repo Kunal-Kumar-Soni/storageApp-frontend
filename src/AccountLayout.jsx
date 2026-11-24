@@ -1,24 +1,31 @@
-import { Link } from "react-router-dom";
-import { HiOutlineArrowLeft } from "react-icons/hi2";
-import BrandMark from "./components/BrandMark";
+import { Link, useLocation } from "react-router-dom";
+import { HiOutlineArrowUpRight } from "react-icons/hi2";
+import AppNavbar from "./components/AppNavbar";
+import AccountProgress from "./components/AccountProgress";
 
-export function AccountPage({ children }) {
+const headerActions = {
+  "/login": { to: "/register", label: "Create account" },
+  "/register": { to: "/login", label: "Sign in" },
+};
+
+export function AccountPage({ children, hideAction = false }) {
+  const { pathname } = useLocation();
+  const action = headerActions[pathname.replace(/\/+$/, "")] ?? { to: "/dashboard", label: "Open drive" };
   return (
-    <div className="min-h-svh bg-[#f7f4eb] px-[clamp(1.2rem,5vw,5rem)] pb-12 text-[#183d32] [@media(max-width:760px)]:pb-8">
-      <header className="mx-auto flex min-h-19 max-w-360 items-center justify-between border-b border-[#cbc8b7] [@media(max-width:760px)]:min-h-16">
-        <Link
-          to="/"
-          className="font-[Georgia,serif] text-[clamp(1.25rem,2vw,1.6rem)] leading-[normal] font-semibold tracking-[-.065em] inline-flex items-center gap-[.65rem]"
-        >
-          <BrandMark /> StorageApp
-        </Link>
-        <Link
-          to="/"
-          className="inline-flex items-center gap-[.65rem] text-[.85rem] font-[550] hover:underline"
-        >
-          <HiOutlineArrowLeft aria-hidden="true" /> Home
-        </Link>
-      </header>
+    <div className="min-h-svh bg-[#f7f4eb] px-page-gutter pb-12 text-[#183d32] [@media(max-width:760px)]:pb-8">
+      <AppNavbar>
+        {!hideAction && (
+          <Link
+            to={action.to}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#b9c4b6] bg-[#edf1e7] py-1.5 pr-1.5 pl-4 text-sm font-semibold text-[#203f32] hover:border-[#738c79] hover:bg-[#e2e9dc]"
+          >
+            {action.label}
+            <span className="grid size-7 place-items-center rounded-full bg-[#264c3c] text-[#f5ebd2]">
+              <HiOutlineArrowUpRight aria-hidden="true" />
+            </span>
+          </Link>
+        )}
+      </AppNavbar>
       {children}
     </div>
   );
@@ -46,17 +53,24 @@ function EnvelopeArtwork() {
   );
 }
 
-export default function AccountLayout({ title, children }) {
+export default function AccountLayout({ title, children, loadingLabel }) {
   return (
-    <AccountPage>
-      <main className="mx-auto grid max-w-360 grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] pt-[clamp(1.5rem,3vw,3rem)] [@media(max-width:760px)]:block">
+    <AccountPage hideAction={Boolean(loadingLabel)}>
+      <main className="mx-auto grid max-w-page grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] pt-[clamp(1.5rem,3vw,3rem)] [@media(max-width:760px)]:block">
         <EnvelopeArtwork />
         <section className="grid items-center px-[clamp(1.5rem,5vw,6rem)] py-10 [@media(max-width:760px)]:px-0 [@media(max-width:760px)]:pt-[2.2rem] [@media(max-width:760px)]:pb-0">
-          <div className="m-auto w-full max-w-100`">
-            <h1 className="mb-8 font-[Georgia,'Times_New_Roman',serif] text-[clamp(2.7rem,5vw,4.8rem)] leading-[.99] font-normal tracking-[-.065em] [@media(max-width:760px)]:mb-6">
-              {title}
-            </h1>
-            {children}
+          <div className="relative m-auto w-full max-w-100">
+            <div className={loadingLabel ? "invisible" : undefined} inert={Boolean(loadingLabel)}>
+              <h1 className="mb-8 font-[Georgia,'Times_New_Roman',serif] text-[clamp(2.7rem,5vw,4.8rem)] leading-[.99] font-normal tracking-[-.065em] [@media(max-width:760px)]:mb-6">
+                {title}
+              </h1>
+              {children}
+            </div>
+            {loadingLabel && (
+              <div className="absolute inset-0 flex items-start pt-6 md:items-center md:pt-0">
+                <AccountProgress label={loadingLabel} />
+              </div>
+            )}
           </div>
         </section>
       </main>
