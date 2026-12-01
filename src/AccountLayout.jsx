@@ -1,5 +1,5 @@
-import { Link, useLocation } from "react-router-dom";
-import { HiOutlineArrowUpRight } from "react-icons/hi2";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { HiOutlineArrowLeft, HiOutlineArrowUpRight } from "react-icons/hi2";
 import AppNavbar from "./components/AppNavbar";
 import AccountProgress from "./components/AccountProgress";
 
@@ -10,11 +10,17 @@ const headerActions = {
 
 export function AccountPage({ children, hideAction = false }) {
   const { pathname } = useLocation();
-  const action = headerActions[pathname.replace(/\/+$/, "")] ?? { to: "/dashboard", label: "Open drive" };
+  const navigate = useNavigate();
+  const action = headerActions[pathname.replace(/\/+$/, "")];
+
+  function goBack() {
+    if (window.history.state?.idx > 0) navigate(-1);
+    else navigate("/dashboard", { replace: true });
+  }
   return (
     <div className="min-h-svh bg-[#f7f4eb] px-page-gutter pb-12 text-[#183d32] [@media(max-width:760px)]:pb-8">
       <AppNavbar>
-        {!hideAction && (
+        {!hideAction && action && (
           <Link
             to={action.to}
             className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#b9c4b6] bg-[#edf1e7] py-1.5 pr-1.5 pl-4 text-sm font-semibold text-[#203f32] hover:border-[#738c79] hover:bg-[#e2e9dc]"
@@ -24,6 +30,16 @@ export function AccountPage({ children, hideAction = false }) {
               <HiOutlineArrowUpRight aria-hidden="true" />
             </span>
           </Link>
+        )}
+        {!hideAction && !action && (
+          <button
+            type="button"
+            onClick={goBack}
+            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 text-sm font-semibold text-[#294437] transition-colors hover:bg-[#e8eddf] focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            <HiOutlineArrowLeft aria-hidden="true" className="size-4" />
+            Back
+          </button>
         )}
       </AppNavbar>
       {children}

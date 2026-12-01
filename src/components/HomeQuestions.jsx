@@ -24,11 +24,11 @@ export default function HomeQuestions() {
     <section
       id="questions"
       aria-labelledby="questions-heading"
-      className="grid gap-6 border-t border-[#cecdbf] py-[clamp(2.75rem,6vw,6rem)] md:grid-cols-[.8fr_1.2fr] md:gap-12"
+      className="grid gap-6 border-t border-[#cecdbf] py-[clamp(2.75rem,6vw,6rem)] lg:grid-cols-[.8fr_1.2fr] lg:gap-12"
     >
       <h2
         id="questions-heading"
-        className="font-[Georgia,serif] text-[clamp(2.4rem,4.7vw,4.7rem)] leading-[.99] font-normal tracking-[-.06em] text-[#20392e]"
+        className="font-[Georgia,serif] self-start text-[clamp(2rem,3.6vw,3.5rem)] lg:mt-2 leading-[.99] font-normal tracking-[-.06em] text-[#20392e]"
       >
         Common questions
       </h2>

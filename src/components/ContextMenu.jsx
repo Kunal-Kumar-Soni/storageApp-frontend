@@ -63,7 +63,7 @@ function ContextMenu({ item, isUploadingItem }) {
             <FiInfo /> Details
           </button>
           <button className={`${menuAction} text-[#8e3a33]`} onClick={() => setDeleteItem(item)}>
-            <FiTrash2 /> Delete
+            <FiTrash2 /> Move to Trash
           </button>
         </>
       )}
