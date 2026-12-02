@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { fetchUser, logoutUser, logoutAllSessions } from "../api/userApi";
 import { FaUser } from "react-icons/fa";
@@ -26,14 +26,23 @@ const navLink =
 
 function DirectoryHeader({
   directoryName,
-  insideFolder,
   onCreateFolderClick,
   onUploadFilesClick,
   fileInputRef,
   handleFileSelect,
   storageVersion,
   disabled = false,
+  breadcrumbs,
+  loadingPath,
+  insideFolder,
 }) {
+  const trailRef = useRef(null);
+  const currentFolderId = breadcrumbs.at(-1)?._id;
+  useLayoutEffect(() => {
+    const trail = trailRef.current;
+    trail.scrollLeft = trail.scrollWidth;
+  }, [currentFolderId]);
+
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [user, setUser] = useState(undefined);
   const isLoadingUser = user === undefined;
@@ -132,7 +141,11 @@ function DirectoryHeader({
             aria-expanded={showUserMenu}
           >
             {user ? (
-              <UserAvatar name={user.name} picture={user.picture} className="size-8 rounded-full text-xs font-semibold" />
+              <UserAvatar
+                name={user.name}
+                picture={user.picture}
+                className="size-8 rounded-full text-xs font-semibold"
+              />
             ) : (
               <span
                 className="grid size-8 place-items-center rounded-full bg-[#e8eddf]"
@@ -142,7 +155,10 @@ function DirectoryHeader({
               </span>
             )}
             <span className="hidden sm:inline">Account</span>
-            <FiChevronDown aria-hidden="true" className={`size-3.5 motion-safe:transition-transform ${showUserMenu ? "rotate-180" : ""}`} />
+            <FiChevronDown
+              aria-hidden="true"
+              className={`size-3.5 motion-safe:transition-transform ${showUserMenu ? "rotate-180" : ""}`}
+            />
           </button>
           {showUserMenu && (
             <div
@@ -160,23 +176,38 @@ function DirectoryHeader({
                       className="size-9 rounded-full text-sm font-semibold"
                     />
                     <div className="min-w-0">
-                      <strong className="block text-[15px] leading-5 font-semibold tracking-tight wrap-anywhere">{user.name}</strong>
-                      <span className="mt-0.5 block text-xs leading-5 text-[#57675e] wrap-anywhere">{user.email}</span>
+                      <strong className="block text-[15px] leading-5 font-semibold tracking-tight wrap-anywhere">
+                        {user.name}
+                      </strong>
+                      <span className="mt-0.5 block text-xs leading-5 text-[#57675e] wrap-anywhere">
+                        {user.email}
+                      </span>
                     </div>
                   </div>
                   <div className="p-1.5">
-                    <button className={sessionButton} onClick={handleLogout} aria-label="Log out of this device">
+                    <button
+                      className={sessionButton}
+                      onClick={handleLogout}
+                      aria-label="Log out of this device"
+                    >
                       <FiLogOut className="size-4 shrink-0 text-[#57675e]" aria-hidden="true" />
                       Log out of this device
                     </button>
-                    <button className={sessionButton} onClick={handleLogoutAll} aria-label="Log out of all devices">
+                    <button
+                      className={sessionButton}
+                      onClick={handleLogoutAll}
+                      aria-label="Log out of all devices"
+                    >
                       <FiMonitor className="size-4 shrink-0 text-[#57675e]" aria-hidden="true" />
                       Log out of all devices
                     </button>
                   </div>
                 </>
               ) : (
-                <Link className="m-1.5 flex min-h-11 items-center justify-between rounded-md px-3 text-sm font-medium hover:bg-[#e8eddf]" to="/login">
+                <Link
+                  className="m-1.5 flex min-h-11 items-center justify-between rounded-md px-3 text-sm font-medium hover:bg-[#e8eddf]"
+                  to="/login"
+                >
                   Log in <FiArrowUpRight aria-hidden="true" />
                 </Link>
               )}
@@ -184,25 +215,68 @@ function DirectoryHeader({
           )}
         </div>
       </AppNavbar>
-      <nav aria-label="Breadcrumb" className="py-4 text-sm text-[#57675e]">
-        <ol className="flex flex-wrap items-center gap-2">
-          <li>
-            <Link className="hover:underline" to="/dashboard">
-              My workspace
-            </Link>
-          </li>
-          <li className="flex items-center gap-2">
-            <FiChevronRight aria-hidden="true" />
-            <span aria-current={insideFolder ? undefined : "page"}>Library</span>
-          </li>
-          {insideFolder && (
-            <li className="flex min-w-0 items-center gap-2 font-semibold text-[#173d32]">
-              <FiChevronRight className="shrink-0" aria-hidden="true" />
-              <span className="truncate" aria-current="page">
-                {directoryName}
-              </span>
+      <nav aria-label="Breadcrumb" className="min-w-0 py-3 text-sm text-[#57675e]">
+        <ol
+          ref={trailRef}
+          className="flex min-h-5 items-center gap-2 overflow-x-auto overscroll-x-contain whitespace-nowrap px-0.5 py-1 scrollbar-thin"
+        >
+          {loadingPath && (
+            <li className="flex min-h-5 items-center gap-2">
+              {insideFolder ? (
+                <Link to="/dashboard" className="hover:underline">
+                  My workspace
+                </Link>
+              ) : (
+                <span aria-current="page" className="font-semibold text-[#173d32]">
+                  My workspace
+                </span>
+              )}
+              {insideFolder && (
+                <>
+                  <FiChevronRight aria-hidden="true" className="shrink-0" />
+                  <span role="status" className="inline-flex items-center">
+                    <span className="sr-only">Loading folder path…</span>
+                    <span
+                      aria-hidden="true"
+                      className="h-2 w-16 overflow-hidden rounded-full bg-[#e2e5d9]"
+                    >
+                      <span className="block h-full w-1/3 rounded-full bg-[#b3bda9] motion-safe:animate-loading-sweep" />
+                    </span>
+                  </span>
+                </>
+              )}
             </li>
           )}
+          {breadcrumbs.map((folder, index) => {
+            const isRoot = folder.parentDirId === null;
+            const isCurrent = index === breadcrumbs.length - 1;
+            const label = isRoot ? "My workspace" : folder.name;
+            const path = isRoot ? "/dashboard" : `/dashboard/directory/${folder._id}`;
+
+            return (
+              <li key={folder._id} className="flex shrink-0 items-center gap-2">
+                {index > 0 && <FiChevronRight aria-hidden="true" className="shrink-0" />}
+
+                {isCurrent ? (
+                  <span
+                    aria-current="page"
+                    title={label}
+                    className="max-w-[min(60vw,18rem)] truncate font-semibold text-[#173d32]"
+                  >
+                    {label}
+                  </span>
+                ) : (
+                  <Link
+                    to={path}
+                    title={label}
+                    className="max-w-[min(42vw,10rem)] truncate hover:underline"
+                  >
+                    {label}
+                  </Link>
+                )}
+              </li>
+            );
+          })}
         </ol>
       </nav>
       <div className="relative isolate flex items-end justify-between gap-7.5 overflow-hidden rounded-[5px] bg-[#173d32] p-[clamp(25px,4vw,60px)] text-[#fff7e6] before:pointer-events-none before:absolute before:top-[-75%] before:right-[-15%] before:-z-1 before:h-[250%] before:w-[68%] before:rotate-[-24deg] before:bg-[repeating-radial-gradient(ellipse_at_94%_50%,transparent_0_12px,#c8bd8a30_13px_14px,transparent_15px_22px)] [@media(max-width:700px)]:flex-col [@media(max-width:700px)]:items-stretch [@media(max-width:700px)]:gap-5">
@@ -258,7 +332,10 @@ function DirectoryHeader({
                 `${formatSize(usedStorageInBytes)} of ${formatSize(maxStorageInBytes)}`
               )}
             </small>
-            <Link to="/dashboard/plans" className="mt-3 flex items-center justify-between border-t border-[#526b5c] pt-3 text-xs font-semibold text-[#ead5a5] hover:text-white">
+            <Link
+              to="/dashboard/plans"
+              className="mt-3 flex items-center justify-between border-t border-[#526b5c] pt-3 text-xs font-semibold text-[#ead5a5] hover:text-white"
+            >
               Storage plans <FiArrowUpRight aria-hidden="true" />
             </Link>
           </div>

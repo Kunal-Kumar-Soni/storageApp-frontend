@@ -20,3 +20,5 @@ export const uploadComplete = async (fileId) => {
   const { data } = await axiosWithCreds.post("/file/upload/complete", { fileId });
   return data;
 };
+
+export const cancelUpload = (fileId) => axiosWithCreds.delete(`/file/upload/${fileId}`);

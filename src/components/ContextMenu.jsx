@@ -38,8 +38,9 @@ function ContextMenu({ item, isUploadingItem }) {
       aria-label={`Actions for ${item.name}`}
     >
       {isUploadingItem && item.isUploading ? (
-        <button className={menuAction} onClick={() => handleCancelUpload(item.id)}>
-          <FiX /> Cancel upload
+        <button className={menuAction} onClick={() => handleCancelUpload(item.id)}
+          disabled={item.phase === "finishing" || item.phase === "cancelling"}>
+          <FiX /> {item.phase === "finishing" ? "Finishing upload…" : item.phase === "cancelling" ? "Cancelling…" : item.phase === "cancelFailed" ? "Retry cancellation" : "Cancel upload"}
         </button>
       ) : (
         <>

@@ -13,7 +13,7 @@ import {
   renameDirectory,
 } from "./api/directoryApi";
 
-import { deleteFile, renameFile, uploadComplete, uploadInitiate } from "./api/fileApi";
+import { cancelUpload, deleteFile, renameFile, uploadComplete, uploadInitiate } from "./api/fileApi";
 import DetailsPopup from "./components/DetailsPopup";
 import ConfirmDeleteModal from "./components/ConfirmDeleteModel";
 import LoadingIndicator from "./components/LoadingIndicator";
@@ -49,6 +49,7 @@ function DirectoryView() {
   // Single-file upload state
   const [uploadItem, setUploadItem] = useState(null); // { id, file, name, size, progress, isUploading }
   const xhrRef = useRef(null);
+  const initiatingUpload = useRef(false);
 
   const [activeContextMenu, setActiveContextMenu] = useState(null);
   const [detailsItem, setDetailsItem] = useState(null);
@@ -72,6 +73,7 @@ function DirectoryView() {
           name: data.name,
           folders: [...data.directories].reverse(),
           files: [...data.files].reverse(),
+          breadcrumbs: data.breadcrumbs ?? [],
         });
       })
       .catch((err) => {
@@ -142,13 +144,15 @@ function DirectoryView() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (uploadItem?.isUploading) {
+    if (initiatingUpload.current || uploadItem?.isUploading) {
       setErrorMessage("An upload is already in progress. Please wait.");
       setTimeout(() => setErrorMessage(""), 3000);
       e.target.value = "";
       return;
     }
 
+    initiatingUpload.current = true;
+    e.target.value = "";
     const tempItem = {
       file,
       parentDirId: dirId,
@@ -170,13 +174,14 @@ function DirectoryView() {
       const { uploadedSignedUrl, fileId } = data;
 
       // Optimistically show the file in the list
-      setUploadItem(tempItem);
-      e.target.value = "";
+      setUploadItem({ ...tempItem, fileId });
 
       startUpload({ item: tempItem, uploadedSignedUrl, fileId });
     } catch (err) {
       setErrorMessage(err.response?.data?.error || err.message);
       setTimeout(() => setErrorMessage(""), 3000);
+    } finally {
+      initiatingUpload.current = false;
     }
   }
 
@@ -194,6 +199,8 @@ function DirectoryView() {
     });
 
     xhr.onload = async () => {
+      xhrRef.current = null;
+      setUploadItem(prev => prev && { ...prev, phase: "finishing" });
       try {
         if (xhr.status !== 200) throw new Error("File could not be uploaded.");
         await uploadComplete(fileId);
@@ -223,6 +230,7 @@ function DirectoryView() {
     };
 
     xhr.onerror = () => {
+      xhrRef.current = null;
       setErrorMessage("Something went wrong!");
       setUploadItem(null);
       setTimeout(() => setErrorMessage(""), 3000);
@@ -231,11 +239,21 @@ function DirectoryView() {
     xhr.send(item.file);
   }
 
-  function handleCancelUpload(tempId) {
-    if (uploadItem && uploadItem.id === tempId && xhrRef.current) {
-      xhrRef.current.abort();
+  async function handleCancelUpload(tempId) {
+    if (uploadItem?.id !== tempId || (!xhrRef.current && uploadItem.phase !== "cancelFailed")) return;
+    const xhr = xhrRef.current;
+    xhrRef.current = null;
+    xhr?.abort();
+    setUploadItem(prev => prev && { ...prev, phase: "cancelling" });
+    try {
+      await cancelUpload(uploadItem.fileId);
+      setUploadItem(null);
+      setActiveContextMenu(null);
+      refreshDirectory();
+    } catch (err) {
+      setUploadItem(prev => prev && { ...prev, phase: "cancelFailed" });
+      setErrorMessage(err.response?.data?.error || "Upload stopped. Retry cancellation to finish cleanup.");
     }
-    setUploadItem(null);
   }
 
   async function confirmDelete(item) {
@@ -329,6 +347,7 @@ function DirectoryView() {
         <div className="m-auto max-w-page">
           <DirectoryHeader
             directoryName={directoryName}
+            loadingPath={!current}
             insideFolder={Boolean(dirId)}
             storageVersion={storageVersion}
             onCreateFolderClick={() => setShowCreateDirModal(true)}
@@ -336,6 +355,7 @@ function DirectoryView() {
             fileInputRef={fileInputRef}
             handleFileSelect={handleFileSelect}
             disabled={accessDenied}
+            breadcrumbs={current?.breadcrumbs ?? []}
           />
 
           {errorMessage && errorMessage !== inaccessibleDirectory && (
