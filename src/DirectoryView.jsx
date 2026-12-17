@@ -99,40 +99,6 @@ function DirectoryView() {
     setActiveContextMenu(null);
   }, [dirId]);
 
-  function getFileIcon(filename) {
-    const ext = filename.split(".").pop().toLowerCase();
-    switch (ext) {
-      case "pdf":
-        return "pdf";
-      case "png":
-      case "jpg":
-      case "jpeg":
-      case "gif":
-        return "image";
-      case "mp4":
-      case "mov":
-      case "avi":
-      case "mkv":
-        return "video";
-      case "zip":
-      case "rar":
-      case "tar":
-      case "gz":
-        return "archive";
-      case "js":
-      case "jsx":
-      case "ts":
-      case "tsx":
-      case "html":
-      case "css":
-      case "py":
-      case "java":
-        return "code";
-      default:
-        return "alt";
-    }
-  }
-
   function handleRowClick(type, id) {
     if (type === "directory") {
       const folder = current?.folders?.find((entry) => entry.id === id);
@@ -334,7 +300,6 @@ function DirectoryView() {
           e.preventDefault();
           setActiveContextMenu((prev) => (prev === id ? null : id));
         },
-        getFileIcon,
         isUploading,
         progressMap,
         handleCancelUpload,

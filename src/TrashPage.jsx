@@ -2,14 +2,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   FiClock,
-  FiFile,
-  FiFolder,
   FiMoreHorizontal,
   FiRotateCcw,
   FiTrash2,
 } from "react-icons/fi";
 import { AccountPage } from "./AccountLayout";
 import { ActionMenu, menuAction } from "./components/ContextMenu";
+import DriveItemIcon from "./components/DriveItemIcon";
 import DriveDialog from "./components/DriveDialog";
 import { deleteItemForever, emptyTrash, getTrash, restoreItem } from "./api/trashApi";
 import { formatSize } from "../utils/formatSize";
@@ -36,7 +35,7 @@ function TrashSkeleton() {
     <div aria-hidden="true" className="divide-y divide-[#dedecf]">
       {[1, 2, 3].map((row) => (
         <div key={row} className={rowLayout}>
-          <span className="row-span-2 size-10 rounded-lg bg-[#e8e8db] max-[360px]:size-8" />
+          <span className="row-span-2 h-9.5 w-8.5 rounded-sm bg-[#e8e8db] max-[360px]:w-8" />
           <span className="h-2 w-28 max-w-full rounded-full bg-[#d9ddce]" />
           <div className="flex gap-3 md:contents">
             <span className="h-1.5 w-16 rounded-full bg-[#e4e6db]" />
@@ -85,7 +84,6 @@ function TrashRow({ item, now, action, disabled, onRestore, onDelete }) {
 
   const days = daysUntilCleanup(item, now);
   const folder = item.type === "directory";
-  const Icon = folder ? FiFolder : FiFile;
   const type = folder ? "Folder" : "File";
   const size = Number.isFinite(item.size) ? formatSize(item.size) : null;
   return (
@@ -99,12 +97,7 @@ function TrashRow({ item, now, action, disabled, onRestore, onDelete }) {
         setActionsOpen(true);
       }}
     >
-      <span
-        aria-hidden="true"
-        className={`row-span-2 grid size-10 place-items-center rounded-lg border max-[360px]:size-8 ${folder ? "border-[#ded3b9] bg-[#f0e8d5] text-[#876c39]" : "border-[#cfdacc] bg-[#e7ede2] text-[#416050]"}`}
-      >
-        <Icon className="size-5" />
-      </span>
+      <DriveItemIcon item={item} folder={folder} className="row-span-2 max-[360px]:w-8" />
       <strong className="text-[15px] leading-5 font-semibold wrap-anywhere text-[#213d30] max-md:truncate md:text-sm">
         {item.name}
       </strong>
