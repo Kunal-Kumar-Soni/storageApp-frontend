@@ -16,8 +16,8 @@ import { formatSize } from "../utils/formatSize";
 import basketImage from "./assets/trash-basket.webp";
 
 const listPadding = "pr-2 pl-4 max-[360px]:pr-1 max-[360px]:pl-3 sm:px-6";
-const rowLayout = `${listPadding} grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 py-4 max-[360px]:gap-x-1.5 md:grid-cols-[auto_minmax(0,1fr)_7rem_auto] md:gap-x-4`;
-const countdownPosition = "md:col-start-3 md:row-span-2 md:row-start-1";
+const rowLayout = `${listPadding} grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 py-4 max-[370px]:gap-x-1.5 md:grid-cols-[auto_minmax(0,1fr)_auto_auto] md:gap-x-4`;
+const countdownPosition = "md:col-start-3 md:row-span-2 md:row-start-1 md:min-w-28";
 const actionsPosition = "col-start-3 row-span-2 row-start-1 md:col-start-4";
 const button =
   "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 text-sm font-semibold transition-colors disabled:cursor-default focus-visible:outline-2 focus-visible:outline-offset-2";
@@ -36,7 +36,7 @@ function TrashSkeleton() {
     <div aria-hidden="true" className="divide-y divide-[#dedecf]">
       {[1, 2, 3].map((row) => (
         <div key={row} className={rowLayout}>
-          <span className="row-span-2 size-10 rounded-lg bg-[#e8e8db]" />
+          <span className="row-span-2 size-10 rounded-lg bg-[#e8e8db] max-[360px]:size-8" />
           <span className="h-2 w-28 max-w-full rounded-full bg-[#d9ddce]" />
           <div className="flex gap-3 md:contents">
             <span className="h-1.5 w-16 rounded-full bg-[#e4e6db]" />
@@ -60,7 +60,8 @@ function daysUntilCleanup(item, now) {
   // Cleanup runs at the first midnight IST on or after expiry.
   const istOffset = 330 * 60 * 1000;
   const cleanupAt = Math.ceil((expiry + istOffset) / dayMs) * dayMs - istOffset;
-  const daysLeft = Math.ceil((cleanupAt - now) / dayMs);
+  // Exclude the cleanup midnight itself: an item due tonight has 0 days left.
+  const daysLeft = Math.ceil((cleanupAt - now) / dayMs) - 1;
   return Math.min(retentionDays, Math.max(0, daysLeft));
 }
 
@@ -100,24 +101,33 @@ function TrashRow({ item, now, action, disabled, onRestore, onDelete }) {
     >
       <span
         aria-hidden="true"
-        className={`row-span-2 grid size-10 place-items-center rounded-lg border ${folder ? "border-[#ded3b9] bg-[#f0e8d5] text-[#876c39]" : "border-[#cfdacc] bg-[#e7ede2] text-[#416050]"}`}
+        className={`row-span-2 grid size-10 place-items-center rounded-lg border max-[360px]:size-8 ${folder ? "border-[#ded3b9] bg-[#f0e8d5] text-[#876c39]" : "border-[#cfdacc] bg-[#e7ede2] text-[#416050]"}`}
       >
         <Icon className="size-5" />
       </span>
       <strong className="text-[15px] leading-5 font-semibold wrap-anywhere text-[#213d30] max-md:truncate md:text-sm">
         {item.name}
       </strong>
-      <div className="flex flex-wrap items-center gap-x-2.5 max-[360px]:gap-x-1.5 md:contents">
-        <p className="col-start-2 row-start-2 text-xs leading-5 whitespace-nowrap text-[#58675b]">
+      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 max-[340px]:gap-x-2 md:contents">
+        <p className="col-start-2 row-start-2 text-xs leading-5 whitespace-nowrap text-[#58675b] max-[360px]:text-[11px]">
           <span className={size ? "max-md:sr-only" : undefined}>{type}{size && " · "}</span>
           {size}
         </p>
         {days !== null && (
-          <span
-            className={`${countdownPosition} flex items-center gap-1 text-xs font-medium whitespace-nowrap tabular-nums md:h-6 md:gap-1.5 md:border-r md:border-[#d8dacb] md:text-[13px] ${days <= 3 ? "text-[#91452e]" : "text-[#58675b]"}`}
-          >
-            <FiClock className="size-3 md:size-3.5" aria-hidden="true" />
-            {`${days} ${days === 1 ? "day" : "days"} left`}
+          <span className={`${countdownPosition} flex items-center whitespace-nowrap md:h-6 md:border-r md:border-[#d8dacb] md:pr-4`}>
+            {days === 0 ? (
+              <span className="inline-flex min-h-5 items-center gap-1 rounded-full bg-[#f9e2db] px-2 py-0.5 text-xs font-bold text-[#982f22] ring-1 ring-[#e9b6a8] ring-inset max-[360px]:gap-0.5 max-[360px]:px-1 max-[390px]:px-1.5 max-[390px]:text-[11px] max-[390px]:tracking-tight md:gap-1.5 md:px-2.5 md:py-1">
+                <FiClock className="size-3.5 shrink-0 max-[390px]:size-3" aria-hidden="true" />
+                <span className="leading-4 max-[390px]:relative max-[390px]:top-[0.5px] max-[390px]:[text-box:trim-both_cap_alphabetic]">
+                  Deletes tonight
+                </span>
+              </span>
+            ) : (
+              <span className={`inline-flex items-center gap-1 text-xs font-medium tabular-nums md:gap-1.5 md:text-[13px] ${days <= 3 ? "text-[#91452e]" : "text-[#58675b]"}`}>
+                <FiClock className="size-3 md:size-3.5" aria-hidden="true" />
+                {`${days} ${days === 1 ? "day" : "days"} left`}
+              </span>
+            )}
           </span>
         )}
       </div>
