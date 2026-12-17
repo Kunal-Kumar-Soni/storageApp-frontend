@@ -2,13 +2,10 @@ import { useLayoutEffect, useRef } from "react";
 import { FiDownload, FiEdit2, FiInfo, FiTrash2, FiX } from "react-icons/fi";
 import { useDirectoryContext } from "../context/DirectoryContext";
 
-const menuAction =
+export const menuAction =
   "flex w-full cursor-pointer items-center gap-2.5 rounded-[3px] px-2.5 py-2 text-[14px] hover:bg-[#edeee3]";
 
-function ContextMenu({ item, isUploadingItem }) {
-  const { handleCancelUpload, setDeleteItem, openRenameModal, openDetailsPopup } =
-    useDirectoryContext();
-
+export function ActionMenu({ name, children }) {
   const menuRef = useRef(null);
 
   useLayoutEffect(() => {
@@ -35,8 +32,19 @@ function ContextMenu({ item, isUploadingItem }) {
       ref={menuRef}
       className="absolute overflow-y-auto data-[side=below]:top-[calc(100%-6px)] data-[side=above]:bottom-[calc(100%-6px)] right-2 z-10 min-w-37.5 rounded-md border border-[#d3d1c2] bg-[#fffcf3] p-1.25 shadow-[0_10px_28px_#233b2f21]"
       role="group"
-      aria-label={`Actions for ${item.name}`}
+      aria-label={`Actions for ${name}`}
     >
+      {children}
+    </div>
+  );
+}
+
+function ContextMenu({ item, isUploadingItem }) {
+  const { handleCancelUpload, setDeleteItem, openRenameModal, openDetailsPopup } =
+    useDirectoryContext();
+
+  return (
+    <ActionMenu name={item.name}>
       {isUploadingItem && item.isUploading ? (
         <button className={menuAction} onClick={() => handleCancelUpload(item.id)}
           disabled={item.phase === "finishing" || item.phase === "cancelling"}>
@@ -68,7 +76,7 @@ function ContextMenu({ item, isUploadingItem }) {
           </button>
         </>
       )}
-    </div>
+    </ActionMenu>
   );
 }
 

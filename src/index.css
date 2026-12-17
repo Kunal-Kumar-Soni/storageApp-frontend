@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+@layer base {
+  html {
+    @apply scrollbar-gutter-stable bg-[#f7f4eb];
+  }
+
+  :focus-visible {
+    @apply outline-3 outline-offset-3 outline-[#40866c];
+  }
+}
+
 @theme {
   --spacing-page-gutter: clamp(1rem, 5vw, 5rem);
   --container-page: 80rem;
